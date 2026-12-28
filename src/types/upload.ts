@@ -26,7 +26,8 @@ export type UploadQueueErrorKind =
   | 'too-large'
   | 'duplicate'
   | 'invalid-file'
-  | 'processing';
+  | 'processing'
+  | 'storage';
 
 export interface UploadQueueItem {
   id: string;
@@ -61,10 +62,17 @@ export interface DemoApplicationRecord {
   applicationId: string;
   jobId: string;
   uploadItemId: string;
-  fileName: string;
-  fileSize: number;
-  fileType: UploadFileType;
+  resumeFileName: string;
+  resumeFileSize: number;
+  resumeFileType: UploadFileType;
+  resumeFileKey: string;
   candidate: Candidate;
   createdAt: string;
-  source: 'session-upload';
+  updatedAt: string;
+  source: 'api-seed' | 'api-upload' | 'persistent-upload';
+  analysisProvenance?: 'demo-generated';
+  processingStatus?: UploadQueueStatus;
+  processingError?: string;
 }
+
+export type ApplicationRecord = DemoApplicationRecord;

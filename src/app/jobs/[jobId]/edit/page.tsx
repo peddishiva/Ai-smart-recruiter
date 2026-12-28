@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { PageHeader } from '@/components/ui';
-import { demoJobs, getJobById } from '@/data/demo';
+import { demoJobs } from '@/data/demo';
 import JobForm from '@/features/jobs/components/JobForm';
+import { recruitingRepository } from '@/server/recruiting/recruitingRepository';
 
 interface EditJobPageProps {
   params: Promise<{
@@ -18,7 +19,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: EditJobPageProps): Promise<Metadata> {
   const { jobId } = await params;
-  const job = getJobById(jobId);
+  const job = await recruitingRepository.getJob(jobId);
 
   if (!job) {
     return {
@@ -33,7 +34,7 @@ export async function generateMetadata({ params }: EditJobPageProps): Promise<Me
 
 export default async function EditJobPage({ params }: EditJobPageProps) {
   const { jobId } = await params;
-  const job = getJobById(jobId);
+  const job = await recruitingRepository.getJob(jobId);
 
   if (!job) {
     notFound();
@@ -45,7 +46,7 @@ export default async function EditJobPage({ params }: EditJobPageProps) {
         <PageHeader
           eyebrow="Job setup"
           title={`Edit ${job.title}`}
-          description="Update the local demo job profile. Changes stay on this page and are not persisted to a backend."
+          description="Update the job profile through the Phase 6 server API. Candidate applications remain scoped to this job."
         />
 
         <JobForm mode="edit" initialJob={job} />

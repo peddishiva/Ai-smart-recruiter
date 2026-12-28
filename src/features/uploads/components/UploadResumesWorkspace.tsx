@@ -31,9 +31,15 @@ import {
   CardTitle,
   PageHeader,
 } from '@/components/ui';
-import type { Job, ProcessingStageId, UploadQueueItem, UploadQueueStatus } from '@/types';
+import type {
+  DemoApplicationRecord,
+  Job,
+  ProcessingStageId,
+  UploadQueueItem,
+  UploadQueueStatus,
+} from '@/types';
 import JobWorkspaceNav from '@/features/jobs/components/JobWorkspaceNav';
-import { useDemoApplications } from './DemoApplicationProvider';
+import { useDemoApplications, useDemoApplicationsForJob } from './DemoApplicationProvider';
 import {
   canRetryUploadItem,
   createDemoApplicationRecord,
@@ -41,11 +47,16 @@ import {
   processingStages,
   shouldSimulateProcessingFailure,
 } from '../utils/demoResumeProcessor';
-import { getUploadQueueDuplicateKeys } from '../utils/fileValidation';
+import {
+  getResumeFileKey,
+  getResumeRecordKey,
+  getUploadQueueDuplicateKeys,
+} from '../utils/fileValidation';
 
 interface UploadResumesWorkspaceProps {
   job: Job;
   legacy?: boolean;
+  initialApplications?: DemoApplicationRecord[];
 }
 
 const activeProcessingStatuses: UploadQueueStatus[] = [
@@ -93,13 +104,22 @@ const stageLabels: Record<ProcessingStageId, string> = processingStages.reduce(
 export default function UploadResumesWorkspace({
   job,
   legacy = false,
+  initialApplications = [],
 }: UploadResumesWorkspaceProps) {
   const [dragActive, setDragActive] = useState(false);
   const [queueItems, setQueueItems] = useState<UploadQueueItem[]>([]);
   const queueItemsRef = useRef<UploadQueueItem[]>([]);
   const timersRef = useRef<Map<string, number[]>>(new Map());
-  const { addApplication } = useDemoApplications();
+  const {
+    addApplication,
+    getApplicationsForJob,
+    isJobHydrated,
+    isUsingLocalFallback,
+    storageWarning,
+  } = useDemoApplications();
   const candidatesHref = legacy ? '/candidates' : `/jobs/${job.id}/candidates`;
+  const applicationsHydrated = isJobHydrated(job.id);
+  const persistedApplications = useDemoApplicationsForJob(job.id, initialApplications);
 
   useEffect(() => {
     queueItemsRef.current = queueItems;
@@ -133,7 +153,7 @@ export default function UploadResumesWorkspace({
       timersRef.current.set(itemId, timers);
 
       processingStages.forEach((stage, index) => {
-        const timer = window.setTimeout(() => {
+        const timer = window.setTimeout(async () => {
           const currentItem = queueItemsRef.current.find((item) => item.id === itemId);
 
           if (!currentItem || !activeProcessingStatuses.includes(currentItem.status)) {
@@ -167,7 +187,32 @@ export default function UploadResumesWorkspace({
             }
 
             const application = createDemoApplicationRecord(currentItem, job);
-            addApplication(application);
+            const saveResult = await addApplication(application);
+
+            const savedApplication = saveResult.application;
+
+            if (!saveResult.ok || !savedApplication) {
+              setQueueItems((current) =>
+                current.map((item) =>
+                  item.id === itemId
+                    ? {
+                        ...item,
+                        status: 'failed',
+                        progress: 100,
+                        currentStage: 'complete',
+                        error:
+                          saveResult.error ??
+                          'This demo application could not be saved through the Phase 6 API or local fallback storage.',
+                        errorKind: saveResult.duplicate ? 'duplicate' : 'storage',
+                        updatedAt: new Date().toISOString(),
+                      }
+                    : item
+                )
+              );
+              clearItemTimers(itemId);
+              return;
+            }
+
             setQueueItems((current) =>
               current.map((item) =>
                 item.id === itemId
@@ -176,12 +221,12 @@ export default function UploadResumesWorkspace({
                       status: 'completed',
                       progress: 100,
                       currentStage: 'complete',
-                      candidateId: application.candidate.id,
-                      applicationId: application.applicationId,
+                      candidateId: savedApplication.candidate.id,
+                      applicationId: savedApplication.applicationId,
                       error: undefined,
                       errorKind: undefined,
-                      completedAt: application.createdAt,
-                      updatedAt: application.createdAt,
+                      completedAt: savedApplication.createdAt,
+                      updatedAt: savedApplication.updatedAt,
                     }
                   : item
               )
@@ -233,6 +278,7 @@ export default function UploadResumesWorkspace({
   }, [queueItems]);
 
   const hasCompletedUploads = queueStats.completed > 0;
+  const hasCompletedApplications = hasCompletedUploads || persistedApplications.length > 0;
 
   const handleDrag = (event: DragEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -270,9 +316,27 @@ export default function UploadResumesWorkspace({
     }
 
     setQueueItems((current) => {
-      const duplicateKeys = getUploadQueueDuplicateKeys(current);
+      const persistedApplications = getApplicationsForJob(job.id);
+      const persistedDuplicateKeys = new Set(
+        persistedApplications.flatMap((application) => [
+          application.resumeFileKey,
+          getResumeRecordKey(application.resumeFileName, application.resumeFileSize),
+        ])
+      );
+      const duplicateKeys = new Set([
+        ...getUploadQueueDuplicateKeys(current),
+        ...persistedDuplicateKeys,
+      ]);
       const newItems = selectedFiles.map((file) => {
-        const item = createUploadQueueItem(file, job.id, duplicateKeys);
+        const isPersistedDuplicate = persistedDuplicateKeys.has(getResumeFileKey(file));
+        const item = createUploadQueueItem(
+          file,
+          job.id,
+          duplicateKeys,
+          isPersistedDuplicate
+            ? 'A completed persisted demo application already exists for this resume and active job.'
+            : undefined
+        );
         duplicateKeys.add(item.fileKey);
         return item;
       });
@@ -331,11 +395,11 @@ export default function UploadResumesWorkspace({
         <PageHeader
           eyebrow="Resume upload"
           title="Upload Resumes"
-          description={`Add demo resume files to the ${job.title} application queue. Phase 4 simulates processing in browser state only; no parser, AI model, API, or backend is called.`}
+          description={`Add demo resume files to the ${job.title} application queue. Phase 6 saves completed demo applications through the development API; no parser, AI model, authentication, or production file storage is implemented.`}
           actions={
             <Button
               href={candidatesHref}
-              variant={hasCompletedUploads ? 'primary' : 'secondary'}
+              variant={hasCompletedApplications ? 'primary' : 'secondary'}
               icon={<Eye className="h-4 w-4" aria-hidden="true" />}
             >
               View Candidates
@@ -352,11 +416,21 @@ export default function UploadResumesWorkspace({
                 <Badge variant="primary">Active job</Badge>
                 <span className="text-sm font-semibold text-slate-950">{job.title}</span>
                 <Badge variant="demo">Demo Mode</Badge>
+                {isUsingLocalFallback && <Badge variant="warning">Local fallback</Badge>}
               </div>
               <p className="mt-2 text-sm leading-6 text-slate-600">
                 Files are scoped to this job and processed locally for workflow demonstration.
-                Completed records appear in Candidates during this browser session only.
+                Completed records are submitted to the Phase 6 API as metadata and demo-generated
+                analysis.
               </p>
+              {!applicationsHydrated && (
+                <p className="mt-2 text-sm font-medium text-slate-500">
+                  Checking saved API applications before duplicate detection.
+                </p>
+              )}
+              {storageWarning && (
+                <p className="mt-2 text-sm font-medium text-amber-700">{storageWarning}</p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-3 text-center sm:grid-cols-4 lg:min-w-[460px]">
               <QueueStat label="Total" value={queueStats.total} />
@@ -371,8 +445,8 @@ export default function UploadResumesWorkspace({
           <CardHeader>
             <CardTitle>Processing Model</CardTitle>
             <CardDescription>
-              Demo stages are shown explicitly so future backend workers can replace the local
-              timer implementation without changing the recruiter workflow.
+              Demo stages are shown explicitly so future parser and matcher workers can replace the
+              local timer implementation without changing the recruiter workflow.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -434,8 +508,9 @@ export default function UploadResumesWorkspace({
                   </label>
                   <span className="text-sm text-slate-600"> or drag and drop</span>
                   <p className="text-sm text-slate-500">
-                    Demo Mode: local queue only. Try a filename containing fail to simulate a
-                    recoverable processing error.
+                    Demo Mode: unfinished queue items are local. Completed applications are saved
+                    through the development API when available. Try a filename containing fail to
+                    simulate a recoverable processing error.
                   </p>
                 </div>
               </div>
@@ -449,15 +524,16 @@ export default function UploadResumesWorkspace({
               <div>
                 <CardTitle>Job-Scoped Demo Queue ({queueItems.length})</CardTitle>
                 <CardDescription>
-                  Queue state is local to this browser session and active job.
+                  In-progress queue state is local to this browser session; completed records are
+                  persisted for the active job through the Phase 6 API.
                 </CardDescription>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <Button
                   href={candidatesHref}
-                  variant={hasCompletedUploads ? 'primary' : 'muted'}
+                  variant={hasCompletedApplications ? 'primary' : 'muted'}
                   size="sm"
-                  disabled={!hasCompletedUploads}
+                  disabled={!hasCompletedApplications}
                   icon={<Eye className="h-4 w-4" aria-hidden="true" />}
                 >
                   View completed
@@ -486,7 +562,7 @@ export default function UploadResumesWorkspace({
                 </p>
                 <p className="mt-1 text-sm text-slate-500">
                   Add resumes above to see validation, processing stages, and demo application
-                  creation.
+                  persistence.
                 </p>
               </div>
             ) : (
@@ -583,7 +659,7 @@ function QueueItemRow({
               <div className="mt-3 flex gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0" aria-hidden="true" />
                 <p>
-                  Demo application created for this active job. Candidate ID:{' '}
+                  Demo application persisted through the API for this active job. Candidate ID:{' '}
                   <span className="font-semibold">{item.candidateId}</span>
                 </p>
               </div>

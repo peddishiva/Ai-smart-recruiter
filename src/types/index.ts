@@ -77,5 +77,5 @@ export interface QuickAction {
   description: string;
   icon: string;
   href?: string;
-  availability: 'available' | 'phase-2' | 'phase-3' | 'phase-4' | 'phase-5';
+  availability: 'available' | 'phase-2' | 'phase-3' | 'phase-4' | 'phase-5' | 'phase-6';
 }

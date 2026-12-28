@@ -18,6 +18,7 @@ export interface Candidate {
   experienceYears: number;
   experienceSummary: string;
   education: string;
+  certifications?: string[];
   skills: string[];
   status: CandidateStatus;
   matchScore: number;
@@ -26,6 +27,6 @@ export interface Candidate {
   lastActivity: string;
   resumeSummary: string;
   matchAnalysis: MatchAnalysis;
-  source?: 'demo-seed' | 'session-upload';
+  source?: 'demo-seed' | 'api-seed' | 'api-upload' | 'persistent-upload';
   sourceFileName?: string;
 }

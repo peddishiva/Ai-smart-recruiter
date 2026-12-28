@@ -13,7 +13,7 @@ export const processingStages: ProcessingStage[] = [
   {
     id: 'upload',
     label: 'Upload',
-    description: 'Add file metadata to browser session state.',
+    description: 'Add file metadata to the job-scoped demo queue.',
     status: 'uploading',
     progress: 16,
   },
@@ -55,7 +55,7 @@ export const processingStages: ProcessingStage[] = [
   {
     id: 'complete',
     label: 'Complete',
-    description: 'Create a browser-session application record.',
+    description: 'Submit a demo application record to the Phase 6 API.',
     status: 'completed',
     progress: 100,
   },
@@ -74,9 +74,10 @@ const rolePrefixes = ['Senior', 'Product', 'Platform', 'Staff', 'Lead'];
 export function createUploadQueueItem(
   file: File,
   jobId: string,
-  duplicateKeys: Set<string>
+  duplicateKeys: Set<string>,
+  duplicateError?: string
 ): UploadQueueItem {
-  const validation = validateResumeFile(file, duplicateKeys);
+  const validation = validateResumeFile(file, duplicateKeys, duplicateError);
   const now = new Date().toISOString();
   const fileType = validation.valid ? validation.fileType : validation.fileType;
   const status = validation.valid ? 'queued' : 'failed';
@@ -105,7 +106,7 @@ export function shouldSimulateProcessingFailure(item: UploadQueueItem) {
 }
 
 export function canRetryUploadItem(item: UploadQueueItem) {
-  return item.status === 'failed' && item.errorKind === 'processing';
+  return item.status === 'failed' && ['processing', 'storage'].includes(item.errorKind ?? '');
 }
 
 export function createDemoApplicationRecord(
@@ -116,7 +117,7 @@ export function createDemoApplicationRecord(
   const createdAt = now.toISOString();
   const baseName = getResumeBaseName(item.fileName);
   const hash = hashText(`${item.jobId}-${item.fileKey}-${item.id}`);
-  const candidateId = `session-${item.jobId}-${slugify(baseName)}-${hash}`;
+  const candidateId = `candidate-${item.jobId}-${slugify(baseName)}-${hash}`;
   const applicationId = `app-${item.jobId}-${hash}`;
   const candidateName = toCandidateName(baseName);
   const matchedSkills = selectMatchedSkills(job, item.fileName);
@@ -133,17 +134,18 @@ export function createDemoApplicationRecord(
     location: demoLocations[hashText(`${baseName}-location`) % demoLocations.length],
     experienceYears: 3 + (hashText(`${baseName}-experience`) % 7),
     experienceSummary:
-      'Demo session candidate created from an uploaded file name and active job criteria.',
+      'API-persisted demo candidate created from an uploaded file name and active job criteria.',
     education: 'Demo education placeholder; no resume text was extracted.',
+    certifications: [],
     skills: matchedSkills,
     status: matchScore >= 86 ? 'reviewing' : 'new',
     matchScore,
     addedAt: createdAt.slice(0, 10),
     addedAtLabel: formatDateLabel(now),
-    lastActivity: 'Created from local demo upload in this browser session',
+    lastActivity: 'Created from local demo upload and saved through the Phase 6 API',
     resumeSummary:
-      'This is a demo-only candidate summary. The application did not read the resume contents, call a backend, or run an AI model.',
-    source: 'session-upload',
+      'This is a demo-only candidate summary. The application did not read resume contents, run a real parser, or call an AI model.',
+    source: 'api-upload',
     sourceFileName: item.fileName,
     matchAnalysis: {
       summary: `Demo match analysis for ${job.title}. This explanation is generated from the file name, file metadata, and job criteria only; no resume text or AI service was used.`,
@@ -169,7 +171,7 @@ export function createDemoApplicationRecord(
           label: 'Education',
           score: 6,
           maxScore: 10,
-          description: 'Education is not parsed in Phase 4.',
+          description: 'Education is not parsed in this phase.',
         },
         {
           id: 'domain',
@@ -192,7 +194,7 @@ export function createDemoApplicationRecord(
       gaps:
         missingSkills.length > 0
           ? [`Missing demo coverage for ${missingSkills.slice(0, 2).join(' and ')}.`]
-          : ['No skill gaps are simulated, but real evidence is not available in Phase 4.'],
+          : ['No skill gaps are simulated, but real evidence is not available in this phase.'],
       evidence: [
         {
           id: `${candidateId}-e1`,
@@ -204,7 +206,7 @@ export function createDemoApplicationRecord(
           id: `${candidateId}-e2`,
           category: 'experience',
           title: 'Upload source',
-          detail: `${item.fileName} was processed as browser-session demo metadata for ${job.title}.`,
+          detail: `${item.fileName} was processed as Phase 6 API demo metadata for ${job.title}.`,
         },
         {
           id: `${candidateId}-e3`,
@@ -221,12 +223,16 @@ export function createDemoApplicationRecord(
     applicationId,
     jobId: item.jobId,
     uploadItemId: item.id,
-    fileName: item.fileName,
-    fileSize: item.fileSize,
-    fileType: item.fileType as UploadFileType,
+    resumeFileName: item.fileName,
+    resumeFileSize: item.fileSize,
+    resumeFileType: item.fileType as UploadFileType,
+    resumeFileKey: item.fileKey,
     candidate,
     createdAt,
-    source: 'session-upload',
+    updatedAt: createdAt,
+    source: 'api-upload',
+    analysisProvenance: 'demo-generated',
+    processingStatus: 'completed',
   };
 }
 
@@ -283,7 +289,7 @@ function getDemoRecommendation(matchScore: number): CandidateRecommendation {
 }
 
 function getResumeBaseName(fileName: string) {
-  return fileName.replace(/\.[^/.]+$/, '').trim() || 'session candidate';
+  return fileName.replace(/\.[^/.]+$/, '').trim() || 'demo candidate';
 }
 
 function toCandidateName(baseName: string) {

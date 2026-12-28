@@ -1,10 +1,12 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Badge, Button, Card, CardContent, CardHeader, CardTitle } from '@/components/ui';
 import type { EmploymentType, Job, JobFormValues, JobStatus } from '@/types';
 import { formatEmploymentType, jobStatusLabels } from '@/data/demo';
+import { createJob, updateJob } from '../repository/jobApiRepository';
 
 interface JobFormProps {
   mode: 'create' | 'edit';
@@ -63,9 +65,12 @@ const parseList = (value: string) =>
     .filter(Boolean);
 
 export default function JobForm({ mode, initialJob }: JobFormProps) {
+  const router = useRouter();
   const [values, setValues] = useState<JobFormValues>(() => valuesFromJob(initialJob));
   const [errors, setErrors] = useState<JobFormErrors>({});
-  const [savedValues, setSavedValues] = useState<JobFormValues | null>(null);
+  const [savedJob, setSavedJob] = useState<Job | null>(null);
+  const [submitError, setSubmitError] = useState<string | undefined>();
+  const [saving, setSaving] = useState(false);
 
   const requiredSkills = useMemo(() => parseList(values.requiredSkills), [values.requiredSkills]);
   const preferredSkills = useMemo(() => parseList(values.preferredSkills), [values.preferredSkills]);
@@ -98,17 +103,44 @@ export default function JobForm({ mode, initialJob }: JobFormProps) {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!validate()) {
       return;
     }
 
-    setSavedValues(values);
+    setSaving(true);
+    setSubmitError(undefined);
+
+    const result = await (async () => {
+      if (mode === 'create') {
+        return createJob(values);
+      }
+
+      if (!initialJob) {
+        return {
+          ok: false,
+          error: 'This job could not be found for editing.',
+        };
+      }
+
+      return updateJob(initialJob.id, values);
+    })();
+
+    setSaving(false);
+
+    if (!result.ok || !result.job) {
+      setSubmitError(result.error ?? 'The job could not be saved.');
+      return;
+    }
+
+    setSavedJob(result.job);
+    router.refresh();
+    router.push(`/jobs/${result.job.id}`);
   };
 
-  const submitLabel = mode === 'create' ? 'Create Job' : 'Save Demo Changes';
+  const submitLabel = saving ? 'Saving...' : mode === 'create' ? 'Create Job' : 'Save Job';
   const cancelHref = mode === 'edit' && initialJob ? `/jobs/${initialJob.id}` : '/jobs';
 
   return (
@@ -352,14 +384,27 @@ export default function JobForm({ mode, initialJob }: JobFormProps) {
               <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-blue-700" aria-hidden="true" />
               <p className="text-sm leading-6 text-blue-950">
                 This form creates one job profile containing both description and structured
-                requirements. Demo saves are local to this page and do not call a backend.
+                requirements. Phase 6 saves this development job through the server API and JSON
+                database; production authentication is not implemented yet.
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {savedValues && (
+      {submitError && (
+        <div
+          className="rounded-lg border border-red-200 bg-red-50 p-4"
+          role="alert"
+        >
+          <div className="flex items-start gap-3">
+            <AlertCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-red-700" aria-hidden="true" />
+            <p className="text-sm font-medium text-red-800">{submitError}</p>
+          </div>
+        </div>
+      )}
+
+      {savedJob && (
         <div
           className="rounded-lg border border-emerald-200 bg-emerald-50 p-4"
           role="status"
@@ -369,11 +414,10 @@ export default function JobForm({ mode, initialJob }: JobFormProps) {
             <CheckCircle2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-emerald-700" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold text-emerald-950">
-                {mode === 'create' ? 'Demo job profile created locally' : 'Demo job edits applied locally'}
+                {mode === 'create' ? 'Job profile created' : 'Job edits saved'}
               </p>
               <p className="mt-1 text-sm leading-6 text-emerald-900">
-                {savedValues.title} is staged in this form only. It has not been persisted to a
-                backend, database, or API.
+                {savedJob.title} was persisted through the Phase 6 job API.
               </p>
             </div>
           </div>
@@ -406,7 +450,7 @@ export default function JobForm({ mode, initialJob }: JobFormProps) {
               <Button href={cancelHref} variant="secondary">
                 Cancel
               </Button>
-              <Button type="submit" variant="primary">
+              <Button type="submit" variant="primary" disabled={saving}>
                 {submitLabel}
               </Button>
             </div>

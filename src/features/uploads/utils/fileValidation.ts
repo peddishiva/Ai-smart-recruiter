@@ -46,13 +46,19 @@ export function getResumeFileType(fileName: string): UploadFileType | 'unknown' 
     : 'unknown';
 }
 
-export function getResumeFileKey(file: Pick<File, 'name' | 'size' | 'lastModified'>) {
-  return `${file.name.trim().toLowerCase()}-${file.size}-${file.lastModified}`;
+export function getResumeFileKey(file: Pick<File, 'name' | 'size'>) {
+  return getResumeRecordKey(file.name, file.size);
+}
+
+export function getResumeRecordKey(fileName: string, fileSize: number) {
+  return `${fileName.trim().toLowerCase()}-${fileSize}`;
 }
 
 export function validateResumeFile(
   file: File,
-  duplicateKeys: Set<string>
+  duplicateKeys: Set<string>,
+  duplicateError =
+    'Duplicate in this browser queue. Remove the existing item before adding it again.'
 ): ResumeValidationResult {
   const fileType = getResumeFileType(file.name);
 
@@ -69,7 +75,7 @@ export function validateResumeFile(
     return {
       valid: false,
       fileType,
-      error: 'Duplicate in this browser queue. Remove the existing item before adding it again.',
+      error: duplicateError,
       errorKind: 'duplicate',
     };
   }

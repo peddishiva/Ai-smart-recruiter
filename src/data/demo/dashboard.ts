@@ -240,7 +240,7 @@ export function getDashboardDataForJob(jobId: string = DEFAULT_JOB_ID) {
       title: 'Reports',
       description: 'Job-scoped reports are coming in a later phase.',
       icon: 'BarChart2',
-      availability: 'phase-5',
+      availability: 'phase-6',
     },
   ];
 

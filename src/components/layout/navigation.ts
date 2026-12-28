@@ -64,19 +64,19 @@ export const futureNavItems: FutureNavItem[] = [
   {
     name: 'Interviews',
     description: 'Manual interview selection and scheduling',
-    phase: 'Phase 5',
+    phase: 'Phase 6',
     icon: CalendarDays,
   },
   {
     name: 'Analytics',
     description: 'Job-scoped recruiting trends',
-    phase: 'Phase 5',
+    phase: 'Phase 6',
     icon: BarChart2,
   },
   {
     name: 'Job Reports',
     description: 'Structured job-scoped exports',
-    phase: 'Phase 5',
+    phase: 'Phase 6',
     icon: FileText,
   },
 ];

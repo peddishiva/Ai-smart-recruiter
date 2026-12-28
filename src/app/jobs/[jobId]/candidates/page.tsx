@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { demoJobs, getCandidatesForJob, getJobById } from '@/data/demo';
+import { demoJobs } from '@/data/demo';
 import CandidatesWorkspace from '@/features/candidates/components/CandidatesWorkspace';
+import { recruitingRepository } from '@/server/recruiting/recruitingRepository';
 
 interface JobCandidatesPageProps {
   params: Promise<{
@@ -17,7 +18,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: JobCandidatesPageProps): Promise<Metadata> {
   const { jobId } = await params;
-  const job = getJobById(jobId);
+  const job = await recruitingRepository.getJob(jobId);
 
   return {
     title: job ? `${job.title} candidates | AI Smart Recruiter` : 'Candidates',
@@ -26,18 +27,21 @@ export async function generateMetadata({ params }: JobCandidatesPageProps): Prom
 
 export default async function JobCandidatesPage({ params }: JobCandidatesPageProps) {
   const { jobId } = await params;
-  const job = getJobById(jobId);
+  const job = await recruitingRepository.getJob(jobId);
 
   if (!job) {
     notFound();
   }
 
+  const applications = await recruitingRepository.listApplicationsByJob(job.id);
+
   return (
     <CandidatesWorkspace
-      candidates={getCandidatesForJob(job.id)}
+      candidates={[]}
       job={job}
       candidateBaseHref={`/jobs/${job.id}/candidates`}
       uploadHref={`/jobs/${job.id}/upload`}
+      initialApplications={applications}
     />
   );
 }

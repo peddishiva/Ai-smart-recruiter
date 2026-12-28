@@ -11,9 +11,10 @@ import {
   CardTitle,
   PageHeader,
 } from '@/components/ui';
-import { demoJobs, formatEmploymentType, getJobById } from '@/data/demo';
+import { demoJobs, formatEmploymentType } from '@/data/demo';
 import JobStatusBadge from '@/features/jobs/components/JobStatusBadge';
 import JobWorkspaceNav from '@/features/jobs/components/JobWorkspaceNav';
+import { recruitingRepository } from '@/server/recruiting/recruitingRepository';
 
 interface JobDetailPageProps {
   params: Promise<{
@@ -29,7 +30,7 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: JobDetailPageProps): Promise<Metadata> {
   const { jobId } = await params;
-  const job = getJobById(jobId);
+  const job = await recruitingRepository.getJob(jobId);
 
   if (!job) {
     return {
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: JobDetailPageProps): Promise<
 
 export default async function JobDetailPage({ params }: JobDetailPageProps) {
   const { jobId } = await params;
-  const job = getJobById(jobId);
+  const job = await recruitingRepository.getJob(jobId);
 
   if (!job) {
     notFound();

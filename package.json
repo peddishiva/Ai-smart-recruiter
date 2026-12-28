@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:phase6": "tsc -p tsconfig.phase6-tests.json && node --test .phase6-test-dist/tests/phase6/phase6.test.js"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",

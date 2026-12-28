@@ -8,7 +8,7 @@ export default function CreateJobPage() {
         <PageHeader
           eyebrow="Job setup"
           title="Create Job"
-          description="Create one job profile that contains both the job description and structured requirements. Demo saves are not persisted."
+          description="Create one job profile that contains both the job description and structured requirements. Phase 6 persists development jobs through the server API."
         />
 
         <JobForm mode="create" />

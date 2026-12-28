@@ -92,10 +92,10 @@ export default function ReportsPage() {
               type="button"
               className="flex cursor-not-allowed items-center gap-2 rounded-lg border border-slate-200 bg-slate-100 px-4 py-2 text-sm font-medium text-slate-500"
               disabled
-              title="Filtering is coming in Phase 4"
+              title="Filtering is coming in Phase 6"
             >
               <Filter className="h-4 w-4" />
-              Filter Phase 4
+              Filter Phase 6
             </button>
             <button
               type="button"
@@ -104,7 +104,7 @@ export default function ReportsPage() {
               title="Export requires backend integration"
             >
               <Download className="h-4 w-4" />
-              Export Phase 4
+              Export Phase 6
             </button>
           </div>
         </div>
@@ -218,7 +218,7 @@ export default function ReportsPage() {
                         title="Report downloads require backend integration"
                       >
                         <Download className="h-4 w-4" />
-                        Phase 4
+                        Phase 6
                       </button>
                     </td>
                   </tr>
