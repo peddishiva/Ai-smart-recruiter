@@ -1,15 +1,7 @@
-export type MatchScoreLabel =
-  | 'Strong Match'
-  | 'Good Match'
-  | 'Potential Match'
-  | 'Weak Match';
+export type MatchScoreLabel = 'Strong Match' | 'Good Match' | 'Potential Match' | 'Weak Match';
 
 export type ScoreBreakdownCategory =
-  | 'skills'
-  | 'experience'
-  | 'education'
-  | 'domain'
-  | 'delivery';
+  'skills' | 'preferred' | 'experience' | 'education' | 'domain' | 'delivery';
 
 export interface ScoreBreakdown {
   id: ScoreBreakdownCategory;
@@ -19,12 +11,7 @@ export interface ScoreBreakdown {
   description: string;
 }
 
-export type EvidenceCategory =
-  | 'skills'
-  | 'experience'
-  | 'education'
-  | 'impact'
-  | 'risk';
+export type EvidenceCategory = 'skills' | 'experience' | 'education' | 'impact' | 'risk';
 
 export interface EvidenceItem {
   id: string;

@@ -1,81 +1,31 @@
-import type { CandidateStatus } from './candidate';
-
+import type { Candidate } from './candidate';
 export * from './candidate';
 export * from './job';
 export * from './match';
-export * from './upload';
 
-export interface KpiData {
-  id: string;
-  title: string;
-  value: string | number;
-  change: number;
-  icon: string;
-  color: string;
-}
+export type UploadFileType = 'pdf' | 'doc' | 'docx' | 'txt';
 
-export interface ChartDataPoint {
-  name: string;
-  value: number;
-  fill?: string;
-  [key: string]: string | number | undefined;
-}
-
-export interface Alert {
-  id: string;
-  title: string;
-  message: string;
-  time: string;
-  priority: 'high' | 'medium' | 'low';
-  read: boolean;
-}
-
-export interface ActiveJobContext {
-  id: string;
-  title: string;
-  department: string;
+export interface Interview {
+  startsAt: string;
+  durationMinutes: number;
   location: string;
-  applicants: number;
-  openRoles: number;
-  updatedAt: string;
-  status: string;
+  notes: string;
 }
 
-export interface RecommendedCandidate {
-  id: string;
+export interface ApplicationRecord {
+  applicationId: string;
   jobId: string;
-  name: string;
-  role: string;
-  matchScore: number;
-  status: CandidateStatus;
-  topSkills: string[];
-  gaps: string[];
-  summaryReason: string;
-  evidence: string;
-  lastActivity: string;
+  resumeFileName: string;
+  resumeFileSize: number;
+  resumeFileType: UploadFileType;
+  candidate: Candidate;
+  createdAt: string;
+  updatedAt: string;
+  notes: { id: string; text: string; createdAt: string }[];
+  interview?: Interview;
+  resumeText?: string;
+  ocr?: boolean;
+  history: { at: string; description: string }[];
 }
 
-export interface PipelineStage {
-  id: CandidateStatus;
-  label: string;
-  count: number;
-  description: string;
-  tone: 'blue' | 'green' | 'amber' | 'red' | 'slate';
-}
-
-export interface ActivityItem {
-  id: string;
-  title: string;
-  description: string;
-  time: string;
-  tone: 'blue' | 'green' | 'amber' | 'slate';
-}
-
-export interface QuickAction {
-  id: string;
-  title: string;
-  description: string;
-  icon: string;
-  href?: string;
-  availability: 'available' | 'phase-2' | 'phase-3' | 'phase-4' | 'phase-5' | 'phase-6';
-}
+export type User = { id: string; name: string; email: string };

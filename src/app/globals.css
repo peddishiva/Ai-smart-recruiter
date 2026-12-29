@@ -1,86 +1,236 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --color-app-background: #f8fafc;
-  --color-app-surface: #ffffff;
-  --color-app-foreground: #0f172a;
-  --color-app-muted: #f1f5f9;
-  --color-app-border: #e2e8f0;
-  --color-app-primary: #2563eb;
-  --color-app-primary-foreground: #ffffff;
-  --radius-app: 0.5rem;
-  --shadow-app: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-teal-50: #ebf9f5;
+  --color-teal-100: #d0f2e9;
+  --color-teal-600: #098675;
+  --color-teal-700: #087565;
+  --color-teal-800: #0c5b50;
+  --color-teal-950: #072e2b;
 }
-
-:root {
-  --foreground-rgb: 15, 23, 42;
-  --background-rgb: 248, 250, 252;
+@layer base {
+  body {
+    background: #f6f8f9;
+    color: #182633;
+    font: 14px/1.5 var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  button:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+  input,
+  textarea,
+  select {
+    min-width: 0;
+  }
+  :focus-visible {
+    outline: 3px solid #109687;
+    outline-offset: 3px;
+  }
+  a,
+  button {
+    transition:
+      color 0.16s,
+      background-color 0.16s,
+      box-shadow 0.16s,
+      border-color 0.16s;
+  }
+  svg.lucide {
+    flex-shrink: 0;
+    stroke-width: 1.85;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  ::selection {
+    background: #a0eed4;
+    color: #082d29;
+  }
+  dialog::backdrop {
+    background: #05292366;
+    backdrop-filter: blur(3px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::after,
+    *::before {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  color: rgb(var(--foreground-rgb));
-  background: rgb(var(--background-rgb));
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  min-width: 0;
-}
-
-button,
-a,
-input,
-select,
-textarea {
-  font: inherit;
-}
-
-:focus-visible {
-  outline: 2px solid #2563eb;
-  outline-offset: 2px;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 10px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a1a1a1;
-}
-
-/* Custom tooltip styles */
-.recharts-tooltip-cursor {
-  fill: rgba(0, 0, 0, 0.03);
-}
-
-.recharts-default-tooltip {
-  border: none !important;
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.1);
-  border-radius: 0.5rem;
-  background-color: white !important;
-  padding: 0.5rem 1rem !important;
-}
-
-.recharts-tooltip-label {
-  color: #4b5563 !important;
-  font-weight: 500;
-  margin-bottom: 0.25rem;
-}
-
-.recharts-tooltip-item {
-  color: #1f2937 !important;
-  font-weight: 500;
+@layer components {
+  .panel {
+    background: white;
+    border: 1px solid #dfe6ea;
+    border-radius: 16px;
+    box-shadow: 0 2px 3px #153a4d04;
+    min-width: 0;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    border-radius: 9px;
+    border: 1px solid #d7dfe5;
+    color: #304053;
+    background: white;
+    box-shadow: 0 1px 2px #12283c08;
+    padding: 8px 15px;
+    font-size: 14px;
+    font-weight: 580;
+    line-height: 1.4;
+    text-align: center;
+  }
+  .btn:hover:not(:disabled) {
+    background: #f6f8fa;
+    border-color: #b9c6d1;
+  }
+  .btn-primary {
+    background: #087565;
+    border-color: #096859;
+    color: white;
+    box-shadow:
+      inset 0 1px #ffffff24,
+      0 1px 2px #062e2917;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #075e52;
+    border-color: #055249;
+  }
+  .btn-danger {
+    background: #b82038;
+    color: white;
+    border-color: #a71c32;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: #96182c;
+    border-color: #96182c;
+  }
+  .btn-sm {
+    font-size: 13px;
+    min-height: 34px;
+    padding: 6px 11px;
+    gap: 6px;
+    border-radius: 8px;
+  }
+  .field {
+    display: block;
+    min-height: 42px;
+    width: 100%;
+    padding: 9px 12px;
+    background: white;
+    color: #162332;
+    border: 1px solid #cfd9e1;
+    border-radius: 9px;
+    line-height: 1.5;
+    font-size: 14px;
+    font-weight: 420;
+    box-shadow: 0 1px 2px #072e2b06;
+  }
+  .field::placeholder {
+    color: #788798;
+    font-weight: 400;
+  }
+  .field:focus {
+    outline: none;
+    border-color: #0b8a73;
+    box-shadow: 0 0 0 3px #1198791a;
+  }
+  .label {
+    display: block;
+    color: #304053;
+    font-size: 13px;
+    font-weight: 590;
+    margin-bottom: 7px;
+  }
+  .page-title {
+    font-size: clamp(1.5rem, 2vw, 1.85rem);
+    line-height: 1.24;
+    font-weight: 680;
+    letter-spacing: -0.04em;
+    color: #112534;
+  }
+  .section-title {
+    font-weight: 650;
+    font-size: 17px;
+    letter-spacing: -0.025em;
+    line-height: 1.4;
+    color: #152637;
+  }
+  .muted {
+    color: #596b7e;
+    font-size: 14px;
+  }
+  .eyebrow {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 670;
+    color: #516779;
+  }
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+  .page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 710;
+    font-size: 18px;
+    letter-spacing: -0.68px;
+    white-space: nowrap;
+    color: #132e30;
+  }
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border-radius: 9px;
+    padding: 11px 13px;
+    font-weight: 510;
+    color: #46576b;
+  }
+  .nav-link:hover {
+    background: #f3f7f8;
+    color: #162c40;
+  }
+  .nav-link[aria-current='page'] {
+    color: #086456;
+    background: #e2f5ef;
+    font-weight: 640;
+  }
+  .nav-link[aria-current='page'] svg {
+    stroke-width: 2.1;
+  }
+  @media (max-width: 640px) {
+    .field {
+      font-size: 16px;
+    }
+    .stack {
+      gap: 18px;
+    }
+  }
 }

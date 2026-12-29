@@ -1,18 +1,14 @@
 import type { MatchAnalysis } from './match';
 
-export type CandidateStatus =
-  | 'new'
-  | 'reviewing'
-  | 'shortlisted'
-  | 'rejected'
-  | 'interview'
-  | 'hired';
+export type CandidateStatus = 'new' | 'reviewing' | 'shortlisted' | 'rejected' | 'interview' | 'hired';
 
 export interface Candidate {
   id: string;
   jobId: string;
   applicationId?: string;
   name: string;
+  email?: string;
+  phone?: string;
   role: string;
   location: string;
   experienceYears: number;
@@ -27,6 +23,6 @@ export interface Candidate {
   lastActivity: string;
   resumeSummary: string;
   matchAnalysis: MatchAnalysis;
-  source?: 'demo-seed' | 'api-seed' | 'api-upload' | 'persistent-upload';
+  source?: 'api-upload';
   sourceFileName?: string;
 }

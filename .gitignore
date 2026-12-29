@@ -36,6 +36,11 @@ yarn-error.log*
 
 # local development database
 /.data/
+*.sqlite*
+/.models/
+/playwright-report/
+/test-results/
+/tmp_phase4_upload_fixtures/
 *.local-db.json
 /.phase6-test-dist/
 
