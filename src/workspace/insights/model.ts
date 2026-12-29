@@ -7,13 +7,13 @@ export type InsightsProps = {
 };
 
 export const stages = [
-  { id: 'new', label: 'New', color: 'bg-sky-500' },
-  { id: 'reviewing', label: 'Reviewing', color: 'bg-amber-500' },
-  { id: 'shortlisted', label: 'Shortlisted', color: 'bg-teal-600' },
-  { id: 'interview', label: 'Interview', color: 'bg-violet-500' },
-  { id: 'hired', label: 'Hired', color: 'bg-emerald-800' },
-  { id: 'rejected', label: 'Rejected', color: 'bg-slate-400' },
-] as const satisfies ReadonlyArray<{ id: CandidateStatus; label: string; color: string }>;
+  { id: 'new', label: 'New', dotColor: 'var(--info-dot)' },
+  { id: 'reviewing', label: 'Reviewing', dotColor: 'var(--warn-dot)' },
+  { id: 'shortlisted', label: 'Shortlisted', dotColor: 'var(--accent)' },
+  { id: 'interview', label: 'Interview', dotColor: 'var(--stage-interview-dot)' },
+  { id: 'hired', label: 'Hired', dotColor: 'var(--success-dot)' },
+  { id: 'rejected', label: 'Rejected', dotColor: 'var(--neutral-dot)' },
+] as const satisfies ReadonlyArray<{ id: CandidateStatus; label: string; dotColor: string }>;
 
 export function stageCounts(applications: ApplicationRecord[]) {
   const counts: Record<CandidateStatus, number> = {

@@ -37,6 +37,10 @@ Scores reflect text mentions, not verified proficiency. Formatting, language and
 - Copy `.env.example` to `.env.local` for overrides. Set `RECRUITER_REGISTRATION=closed` after provisioning accounts and restart. Keep a record of passwords in a password manager. Passwords can be changed in Account while signed in. There is no email recovery service.
 - For a network deployment, configure a trusted HTTPS proxy, set the exact `RECRUITER_ORIGIN`, implement access and retention policies, and isolate document processing at the OS level. The local build is intended for private use on a single host. Ephemeral serverless filesystems will lose records.
 
+## Dashboard
+
+Use the left sidebar to switch jobs or press Ctrl+K (Cmd+K on Mac) to search candidates. On narrow screens, use the menu at the top left. The review queue shows up to five new or reviewing applications, ordered by match score. Select a name to inspect résumé evidence, then open the application for the full breakdown. Select a calendar day to filter interviews and select it again to clear the filter.
+
 ## Verification
 
 ```sh

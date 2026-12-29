@@ -61,21 +61,29 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
       <div className="flex items-center justify-between gap-2">
         <h3 className="section-title">Interview</h3>
         {interview && now > 0 && (
-          <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-800">
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[11.5px] font-medium ${
+              future
+                ? 'bg-[var(--stage-interview-bg)] text-[var(--stage-interview-fg)]'
+                : past
+                  ? 'bg-[var(--neutral-bg)] text-[var(--neutral-fg)]'
+                  : 'bg-accent-soft text-accent-text'
+            }`}
+          >
             {future ? 'Upcoming' : past ? 'Past' : 'In progress'}
           </span>
         )}
       </div>
       {interview && now > 0 && (
-        <div className="mt-4 space-y-3 text-sm text-slate-600">
+        <div className="mt-4 space-y-3 text-[13.5px] text-ink-secondary">
           <div className="flex gap-3">
-            <CalendarDays size={17} className="mt-0.5 shrink-0 text-teal-700" />
+            <CalendarDays size={16} className="mt-0.5 shrink-0 text-accent-text" />
             <div>
-              <p className="font-semibold text-slate-900">{dayLabel(start)}</p>
-              <p className="mt-0.5">
+              <p className="font-semibold text-ink">{dayLabel(start)}</p>
+              <p className="mt-0.5 tabular-nums">
                 {clockTime(start)} – {clockTime(end)} · {interview.durationMinutes} min
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-0.5 text-[11.5px] text-ink-subtle">
                 {Intl.DateTimeFormat().resolvedOptions().timeZone}
               </p>
             </div>
@@ -83,43 +91,46 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
           <div className="flex gap-3 [overflow-wrap:anywhere]">
             {hasLink ? (
               <>
-                <Link2 size={17} className="mt-0.5 shrink-0 text-teal-700" />
+                <Link2 size={16} className="mt-0.5 shrink-0 text-accent-text" />
                 <a
                   href={interview.location}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-teal-700 hover:underline"
+                  className="font-medium text-accent-text hover:underline"
                 >
                   {interview.location}
                 </a>
               </>
             ) : (
               <>
-                <MapPin size={17} className="mt-0.5 shrink-0 text-teal-700" />
-                {interview.location}
+                <MapPin size={16} className="mt-0.5 shrink-0 text-accent-text" />
+                <span>{interview.location}</span>
               </>
             )}
           </div>
           {interview.notes && (
-            <p className="rounded-lg bg-slate-50 p-3 whitespace-pre-wrap [overflow-wrap:anywhere]">
+            <p className="panel-sunken p-3 text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
               {interview.notes}
             </p>
           )}
           {!past && (
             <button
-              className="inline-flex items-center gap-1.5 font-medium text-teal-700 hover:underline"
+              type="button"
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent-text hover:underline"
               onClick={() => downloadInterview(application, jobTitle)}
             >
-              <Download size={15} />
+              <Download size={14} />
               Add to calendar
             </button>
           )}
         </div>
       )}
       {closed ? (
-        <p className="muted mt-3">Move the application to an active stage to schedule an interview.</p>
+        <p className="muted mt-3 text-[13px]">
+          Move the application to an active stage to schedule an interview.
+        </p>
       ) : editing ? (
-        <form className="mt-4 space-y-3" onSubmit={save}>
+        <form className="mt-4 space-y-3.5" onSubmit={save}>
           <div className="min-w-0">
             <label className="label" htmlFor="interview-start">
               Start date and time
@@ -127,21 +138,21 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
             <input
               id="interview-start"
               aria-describedby="interview-timezone"
-              className="field mt-1.5 min-w-0 max-w-full"
+              className="field mt-1 min-w-0 max-w-full"
               type="datetime-local"
               name="start"
               required
               min={dateInput(now)}
               defaultValue={future ? dateInput(start) : ''}
             />
-            <p id="interview-timezone" className="mt-1 text-xs text-slate-500">
+            <p id="interview-timezone" className="mt-1 text-[11.5px] text-ink-subtle">
               {Intl.DateTimeFormat().resolvedOptions().timeZone}
             </p>
           </div>
           <label className="block">
             <span className="label">Duration (minutes)</span>
             <input
-              className="field mt-1.5"
+              className="field mt-1"
               type="number"
               min={5}
               max={480}
@@ -153,7 +164,7 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
           <label className="block">
             <span className="label">Location or meeting link</span>
             <input
-              className="field mt-1.5"
+              className="field mt-1"
               name="location"
               required
               maxLength={300}
@@ -164,7 +175,7 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
           <label className="block">
             <span className="label">Interview notes</span>
             <textarea
-              className="field mt-1.5"
+              className="field mt-1"
               rows={3}
               name="notes"
               maxLength={4000}
@@ -172,12 +183,12 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
               placeholder="Topics, interviewer or logistics"
             />
           </label>
-          <p className="text-xs leading-5 text-slate-500">
+          <p className="text-[12px] leading-5 text-ink-muted">
             Saving moves this application to Interview. Send the invitation separately.
             {interview && past && ' The new appointment replaces the previous one.'}
           </p>
           {validation && (
-            <p className="text-sm text-red-700" role="alert">
+            <p className="rounded-lg bg-danger-bg px-3 py-2 text-[13px] text-danger-fg" role="alert">
               {validation}
             </p>
           )}
@@ -185,16 +196,22 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
             <button className="btn btn-primary" type="submit" disabled={saving}>
               Save interview
             </button>
-            <button className="btn" type="button" disabled={saving} onClick={() => setEditing(false)}>
+            <button
+              className="btn"
+              type="button"
+              disabled={saving}
+              onClick={() => setEditing(false)}
+            >
               Cancel
             </button>
           </div>
         </form>
       ) : (
         <>
-          {!interview && <p className="muted mt-1">No interview scheduled.</p>}
+          {!interview && <p className="muted mt-1 text-[13px]">No interview scheduled.</p>}
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <button
+              type="button"
               className="btn btn-sm"
               disabled={saving || !now}
               onClick={() => {
@@ -204,18 +221,23 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
             >
               {interview && !past ? (
                 <>
-                  <Pencil size={15} />
+                  <Pencil size={13.5} />
                   Reschedule
                 </>
               ) : (
                 <>
-                  <CalendarPlus size={15} />
+                  <CalendarPlus size={13.5} />
                   Schedule interview
                 </>
               )}
             </button>
             {interview && !past && (
-              <button className="btn btn-sm" disabled={saving} onClick={() => setCancel(true)}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={saving}
+                onClick={() => setCancel(true)}
+              >
                 Cancel interview
               </button>
             )}
@@ -230,10 +252,11 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
               attendees separately.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
-              <button className="btn" onClick={() => setCancel(false)}>
+              <button type="button" className="btn" onClick={() => setCancel(false)}>
                 Keep interview
               </button>
               <button
+                type="button"
                 className="btn btn-danger"
                 onClick={() => {
                   setCancel(false);
@@ -247,7 +270,10 @@ export function InterviewPanel({ application, jobTitle, saving, error, onSave }:
         </Dialog>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-red-700">
+        <p
+          role="alert"
+          className="mt-3 rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-[13px] text-danger-fg"
+        >
           {error}
         </p>
       )}

@@ -1,7 +1,17 @@
 'use client';
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Eye, EyeOff, KeyRound, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LogOut,
+  Palette,
+  ShieldCheck,
+} from 'lucide-react';
 import { api } from './api';
+import { ThemeSelector } from './theme';
 import type { User } from '@/types';
 
 function Password({ current = false, login = false }: { current?: boolean; login?: boolean }) {
@@ -26,11 +36,11 @@ function Password({ current = false, login = false }: { current?: boolean; login
         />
         <button
           type="button"
-          className="absolute inset-y-0 right-0 px-3 text-slate-500"
+          className="absolute inset-y-0 right-0 grid w-10 place-items-center text-ink-subtle hover:text-ink"
           aria-label={visible ? 'Hide password' : 'Show password'}
           onClick={() => toggle(!visible)}
         >
-          {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+          {visible ? <EyeOff size={16.5} /> : <Eye size={16.5} />}
         </button>
       </div>
     </div>
@@ -66,7 +76,7 @@ export function AuthForm({ registration }: { registration: boolean }) {
   const { error, setError, busy, submit } = useAccount();
   return (
     <div className="w-full">
-      <h1 className="text-[32px] leading-tight font-[690] tracking-[-.045em] text-slate-900">
+      <h1 className="text-[28px] font-[660] leading-[1.18] tracking-[-0.032em] text-ink sm:text-[31px]">
         {creating ? 'Create your workspace' : 'Welcome back'}
       </h1>
       <p className="muted mt-2">
@@ -74,7 +84,7 @@ export function AuthForm({ registration }: { registration: boolean }) {
           ? 'Start reviewing candidates for your first job.'
           : 'Sign in to your recruiting workspace.'}
       </p>
-      <form className="mt-8 grid gap-5" onSubmit={(e) => submit(e, creating ? 'register' : 'login')}>
+      <form className="mt-7 grid gap-4" onSubmit={(e) => submit(e, creating ? 'register' : 'login')}>
         {creating && (
           <label>
             <span className="label">Full name</span>
@@ -102,20 +112,24 @@ export function AuthForm({ registration }: { registration: boolean }) {
         </label>
         <Password login={!creating} />
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p
+            role="alert"
+            className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2.5 text-[13px] text-danger-fg"
+          >
             {error}
           </p>
         )}
-        <button disabled={busy} className="btn btn-primary mt-1 min-h-11">
+        <button disabled={busy} className="btn btn-primary mt-1.5 min-h-[42px] text-[14px]">
           {busy ? 'Please wait…' : creating ? 'Create account' : 'Sign in'}
-          <ArrowRight size={16} />
+          <ArrowRight size={15} />
         </button>
       </form>
       {registration && (
-        <div className="mt-6 text-center text-sm text-slate-600">
+        <div className="mt-6 text-center text-[13.5px] text-ink-muted">
           {creating ? 'Already have an account?' : 'New to Smart Recruiter?'}{' '}
           <button
-            className="font-semibold text-teal-700 hover:underline"
+            type="button"
+            className="font-semibold text-accent-text hover:underline"
             disabled={busy}
             onClick={() => {
               create(!creating);
@@ -130,11 +144,18 @@ export function AuthForm({ registration }: { registration: boolean }) {
   );
 }
 
-export function Logout() {
+export function Logout({ compact = false }: { compact?: boolean }) {
   const [error, setError] = useState(false);
   return (
     <button
-      className="nav-link w-full"
+      type="button"
+      aria-label={error ? 'Retry sign out' : 'Sign out'}
+      title={error ? 'Retry sign out' : 'Sign out'}
+      className={
+        compact
+          ? 'grid size-8 shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-surface-hover hover:text-ink'
+          : 'inline-flex flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink'
+      }
       onClick={async () => {
         try {
           await api('/api/auth/logout', { method: 'POST' });
@@ -144,8 +165,8 @@ export function Logout() {
         }
       }}
     >
-      <LogOut size={18} />
-      {error ? 'Retry sign out' : 'Sign out'}
+      <LogOut size={15.5} aria-hidden="true" />
+      {!compact && <span>{error ? 'Retry sign out' : 'Sign out'}</span>}
     </button>
   );
 }
@@ -153,43 +174,94 @@ export function Logout() {
 export function Account({ user }: { user: User }) {
   const { error, busy, submit } = useAccount();
   const [done, setDone] = useState(false);
+  const initials = user.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase();
+
   return (
-    <div className="stack max-w-2xl">
-      <h1 className="page-title">Account</h1>
-      <div className="panel flex items-center gap-4 p-6">
-        <ShieldCheck className="text-teal-700" size={26} />
-        <div className="min-w-0 break-words">
-          <h2 className="section-title">{user.name}</h2>
-          <p className="muted">{user.email}</p>
-        </div>
+    <div className="stack max-w-[700px]">
+      <div>
+        <h1 className="page-title">Account</h1>
+        <p className="muted mt-1">Manage your workspace preferences and sign-in security.</p>
       </div>
+
+      <section className="panel flex items-center gap-4 p-5 sm:p-6">
+        <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-[15px] font-semibold text-accent-text ring-1 ring-inset ring-accent-border">
+          {initials || '?'}
+        </span>
+        <div className="min-w-0 flex-1 break-words">
+          <h2 className="text-[16px] font-semibold text-ink">{user.name}</h2>
+          <p className="text-[13.5px] text-ink-muted">{user.email}</p>
+        </div>
+        <span className="hidden items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-[12px] font-medium text-accent-text sm:inline-flex">
+          <ShieldCheck size={14} /> Private workspace
+        </span>
+      </section>
+
+      <section className="panel space-y-4 p-5 sm:p-6">
+        <div className="flex items-start gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-sunken text-ink-secondary">
+            <Palette size={16} />
+          </span>
+          <div>
+            <h2 className="section-title">Appearance</h2>
+            <p className="muted mt-0.5 text-[13px]">
+              Follow your operating system theme or choose a fixed workspace appearance.
+            </p>
+          </div>
+        </div>
+        <ThemeSelector />
+      </section>
+
       <form
-        className="panel grid gap-5 p-6"
+        className="panel grid gap-4 p-5 sm:p-6"
         onSubmit={async (e) => {
           setDone(false);
           setDone(await submit(e, 'password'));
         }}
       >
-        <div>
-          <h2 className="section-title">Change password</h2>
-          <p className="muted mt-1">Updating your password signs you out on other devices.</p>
+        <div className="flex items-start gap-3">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-sunken text-ink-secondary">
+            <KeyRound size={16} />
+          </span>
+          <div>
+            <h2 className="section-title">Change password</h2>
+            <p className="muted mt-0.5 text-[13px]">
+              Updating your password signs you out on other devices.
+            </p>
+          </div>
         </div>
-        <Password current />
-        <Password />
+        <div className="grid gap-4 pt-1 sm:grid-cols-2">
+          <Password current />
+          <Password />
+        </div>
         {error && (
-          <p role="alert" className="text-red-700">
+          <p
+            role="alert"
+            className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-[13px] text-danger-fg"
+          >
             {error}
           </p>
         )}
         {done && (
-          <p role="status" className="text-teal-700">
+          <p
+            role="status"
+            className="inline-flex items-center gap-2 rounded-lg border border-accent-border bg-accent-soft px-3 py-2 text-[13px] font-medium text-accent-text"
+          >
+            <CheckCircle2 size={15} />
             Password updated.
           </p>
         )}
-        <button className="btn btn-primary justify-self-start" disabled={busy}>
-          <KeyRound size={16} />
-          Update password
-        </button>
+        <div>
+          <button className="btn btn-primary" disabled={busy}>
+            <KeyRound size={15} />
+            Update password
+          </button>
+        </div>
       </form>
     </div>
   );

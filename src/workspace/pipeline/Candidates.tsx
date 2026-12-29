@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { AnimatePresence, m } from 'motion/react';
 import { Check, ChevronLeft, ChevronRight, Columns2, FileUp, Search, Users, X } from 'lucide-react';
 import type { ApplicationRecord, Job } from '@/types';
+import { EASE_OUT } from '@/workspace/motion';
 import { Avatar, detailUrl, Dialog, Match, Stage, stages } from './shared';
 import { BatchSearch } from '../BatchSearch';
 
@@ -16,8 +18,6 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function Candidates(props: Props) {
-  // A new workspace search can arrive while this route is already open.
-  // Keep edits made inside the list local until the next workspace search.
   const initialQuery = useSearchParams().get('q') || '';
   return <CandidateList key={initialQuery} {...props} initialQuery={initialQuery} />;
 }
@@ -111,7 +111,7 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
           </div>
           {jobs.length > 0 && (
             <Link className="btn btn-primary" href={upload}>
-              <FileUp size={16} />
+              <FileUp size={15} />
               Upload résumés
             </Link>
           )}
@@ -120,8 +120,8 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
 
       {!pool.length ? (
         <div className="panel flex flex-col items-center gap-3 px-5 py-16 text-center">
-          <span className="rounded-2xl bg-teal-50 p-4 text-teal-700">
-            <Users size={26} />
+          <span className="grid size-12 place-items-center rounded-2xl bg-accent-soft text-accent-text">
+            <Users size={23} />
           </span>
           <h2 className="section-title">No candidates yet</h2>
           <p className="muted max-w-sm">
@@ -132,48 +132,52 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
                 : 'Open this job to accept new résumés.'}
           </p>
           {!jobs.length && !job ? (
-            <Link className="btn btn-primary" href="/jobs/create">
+            <Link className="btn btn-primary mt-1" href="/jobs/create">
               Create job
             </Link>
           ) : canUpload ? (
-            <Link className="btn" href={upload}>
-              <FileUp size={16} />
+            <Link className="btn mt-1" href={upload}>
+              <FileUp size={15} />
               Upload résumés
             </Link>
           ) : (
-            <Link className="btn" href={`/jobs/${job.id}/edit`}>
+            <Link className="btn mt-1" href={`/jobs/${job.id}/edit`}>
               Edit job
             </Link>
           )}
         </div>
       ) : (
         <section className="panel @container" aria-label="Applications">
-          <div className="space-y-4 p-4 sm:p-5">
+          <div className="space-y-3.5 p-4 sm:p-5">
             <div className="page-heading">
-              <h2 className="section-title">
-                Applications{' '}
+              <h2 className="section-title flex items-center gap-2">
+                Applications
                 <span
-                  className="ml-1 rounded-md bg-slate-100 px-2 py-1 text-sm font-medium text-slate-600"
+                  className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-[12px] font-semibold tabular-nums text-ink-muted"
                   aria-live="polite"
                 >
                   {filtered.length}
                 </span>
               </h2>
               {hasFilter && (
-                <button className="text-sm font-semibold text-teal-700 hover:underline" onClick={reset}>
+                <button
+                  type="button"
+                  className="text-[13px] font-medium text-accent-text hover:underline"
+                  onClick={reset}
+                >
                   Reset filters
                 </button>
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="relative min-w-0 flex-[1_1_250px]">
+              <label className="relative min-w-0 flex-[1_1_240px]">
                 <Search
-                  size={17}
-                  className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-slate-400"
+                  size={15.5}
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-subtle"
                 />
                 <input
                   aria-label="Search candidates"
-                  className="field pl-10!"
+                  className="field pl-9!"
                   placeholder="Search name, email or skill"
                   type="search"
                   value={query}
@@ -186,7 +190,7 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
               {!job && (
                 <select
                   aria-label="Filter by job"
-                  className="field min-w-0 flex-[1_1_145px] @4xl:max-w-52"
+                  className="field min-w-0 flex-[1_1_140px] @4xl:max-w-52"
                   value={jobId}
                   onChange={(event) => filter({ job: event.target.value })}
                 >
@@ -200,7 +204,7 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
               )}
               <select
                 aria-label="Filter by stage"
-                className="field min-w-0 flex-[1_1_135px] @4xl:max-w-40"
+                className="field min-w-0 flex-[1_1_130px] @4xl:max-w-40"
                 value={status}
                 onChange={(event) => filter({ status: event.target.value })}
               >
@@ -213,7 +217,7 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
               </select>
               <select
                 aria-label="Minimum match score"
-                className="field min-w-0 flex-[1_1_122px] @4xl:max-w-36"
+                className="field min-w-0 flex-[1_1_120px] @4xl:max-w-36"
                 value={threshold}
                 onChange={(event) => filter({ min: event.target.value })}
               >
@@ -226,7 +230,7 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
               </select>
               <select
                 aria-label="Sort applications"
-                className="field min-w-0 flex-[1_1_155px] @4xl:max-w-44"
+                className="field min-w-0 flex-[1_1_150px] @4xl:max-w-44"
                 value={sort}
                 onChange={(event) => filter({ sort: event.target.value })}
               >
@@ -245,20 +249,23 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
               applications={filtered}
             />
           )}
+
           {!!filtered.length ? (
             <>
               <div
-                className="hidden grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,0.8fr)_7rem_7rem_1rem] items-center gap-4 border-y border-slate-200 bg-slate-50/80 px-5 py-3 text-xs font-medium text-slate-500 @2xl:grid @4xl:grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,0.8fr)_7rem_7rem_6rem_1rem]"
+                className="sticky top-[64px] z-[5] hidden grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,0.85fr)_7.5rem_7.25rem_1rem] items-center gap-4 border-y border-line bg-surface-subtle px-5 py-2.5 text-[12px] font-medium text-ink-muted @2xl:grid @4xl:grid-cols-[1.5rem_minmax(0,1fr)_minmax(0,0.85fr)_7.5rem_7.25rem_6rem_1rem]"
                 aria-hidden="true"
               >
-                <Columns2 size={15} />
+                <span className="flex justify-center">
+                  <Columns2 size={14} className="text-ink-subtle" />
+                </span>
                 <span>Candidate</span>
                 <span>{job ? 'Matched skills' : 'Job'}</span>
                 <span>Match</span>
                 <span>Stage</span>
                 <span className="hidden @4xl:block">Added</span>
               </div>
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line-subtle">
                 {filtered.slice(start, start + pageSize).map((item) => {
                   const { candidate: person, applicationId: id } = item;
                   const checked = selected.includes(id);
@@ -268,15 +275,17 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
                   return (
                     <li
                       key={id}
-                      className={`flex items-center gap-2 px-4 hover:bg-slate-50 sm:px-5 ${checked ? 'bg-teal-50/60' : ''}`}
+                      className={`group flex items-center gap-2 px-4 transition-colors sm:px-5 ${
+                        checked ? 'bg-accent-soft/60' : 'hover:bg-surface-hover'
+                      }`}
                     >
                       <label
-                        className="-ml-2 flex w-9 shrink-0 justify-center py-4"
+                        className="-ml-1.5 flex w-9 shrink-0 cursor-pointer justify-center py-4"
                         title="Compare up to three candidates for the same job"
                       >
                         <input
                           type="checkbox"
-                          className="size-4 cursor-pointer accent-teal-700 disabled:cursor-not-allowed"
+                          className="sr-check"
                           aria-label={`Compare ${person.name}`}
                           checked={checked}
                           disabled={disabled}
@@ -286,15 +295,18 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
                       <Link
                         href={detailUrl(item)}
                         prefetch={false}
-                        className="relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-4 pr-6 text-sm @2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_7rem_7rem_1rem] @2xl:gap-x-4 @2xl:pr-0 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)_7rem_7rem_6rem_1rem]"
+                        className="relative grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3.5 pr-6 text-[13.5px] @2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_7.5rem_7.25rem_1rem] @2xl:gap-x-4 @2xl:pr-0 @4xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)_7.5rem_7.25rem_6rem_1rem]"
                       >
                         <div className="col-span-2 flex min-w-0 items-center gap-3 @2xl:col-span-1">
                           <Avatar name={person.name} />
                           <div className="min-w-0">
-                            <p className="truncate font-semibold text-slate-900" title={person.name}>
+                            <p
+                              className="truncate font-semibold text-ink transition-colors group-hover:text-accent-text"
+                              title={person.name}
+                            >
                               {person.name}
                             </p>
-                            <p className="mt-0.5 truncate text-xs text-slate-500">
+                            <p className="mt-0.5 truncate text-[12px] text-ink-muted">
                               {person.email || item.resumeFileName}
                             </p>
                           </div>
@@ -302,104 +314,127 @@ function CandidateList({ jobs, applications, job, initialQuery }: Props & { init
                         {job ? (
                           <span className="col-span-2 flex flex-wrap items-center gap-1.5 @2xl:col-span-1">
                             {skills.slice(0, 2).map((skill) => (
-                              <span
-                                key={skill}
-                                className="truncate rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
-                              >
+                              <span key={skill} className="chip max-w-full truncate">
                                 {skill}
                               </span>
                             ))}
                             {skills.length > 2 && (
-                              <span className="text-xs text-slate-500">+{skills.length - 2}</span>
+                              <span className="text-[12px] font-medium tabular-nums text-ink-subtle">
+                                +{skills.length - 2}
+                              </span>
                             )}
                             {!skills.length && (
-                              <span className="text-xs text-slate-500">No matches found</span>
+                              <span className="text-[12px] text-ink-subtle">No matches found</span>
                             )}
                           </span>
                         ) : (
-                          <span className="col-span-2 truncate text-slate-600 @2xl:col-span-1">
+                          <span className="col-span-2 truncate text-[13px] text-ink-secondary @2xl:col-span-1">
                             {byId.get(item.jobId)?.title}
                           </span>
                         )}
-                        <span>
+                        <span className="justify-self-start">
                           <span className="sr-only">Match </span>
                           <Match score={person.matchScore} />
                         </span>
-                        <Stage status={person.status} />
+                        <span className="justify-self-end @2xl:justify-self-start">
+                          <Stage status={person.status} />
+                        </span>
                         <time
                           dateTime={item.createdAt}
-                          className="hidden text-xs text-slate-500 @4xl:block"
+                          className="hidden text-[12px] tabular-nums text-ink-muted @4xl:block"
                         >
                           {dateFormat.format(new Date(item.createdAt))}
                         </time>
                         <ChevronRight
-                          size={17}
-                          className="absolute right-0 text-slate-400 @2xl:static"
+                          size={15}
+                          className="absolute right-0 text-ink-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink @2xl:static"
                         />
                       </Link>
                     </li>
                   );
                 })}
               </ul>
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 px-5 py-4 text-xs text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line-subtle bg-surface-subtle/60 px-5 py-3.5 text-[12.5px] text-ink-muted">
                 <p>Check up to three candidates for the same job to compare them.</p>
                 {pages > 1 && (
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2.5 tabular-nums">
                     <button
+                      type="button"
                       className="btn btn-sm"
                       aria-label="Previous page"
                       disabled={page <= 1}
                       onClick={() => filter({ page: String(page - 1) })}
                     >
-                      <ChevronLeft size={15} />
+                      <ChevronLeft size={14} />
                     </button>
-                    {start + 1}–{Math.min(start + pageSize, filtered.length)} of {filtered.length}
+                    <span>
+                      {start + 1}–{Math.min(start + pageSize, filtered.length)} of {filtered.length}
+                    </span>
                     <button
+                      type="button"
                       className="btn btn-sm"
                       aria-label="Next page"
                       disabled={page >= pages}
                       onClick={() => filter({ page: String(page + 1) })}
                     >
-                      <ChevronRight size={15} />
+                      <ChevronRight size={14} />
                     </button>
                   </div>
                 )}
               </div>
             </>
           ) : (
-            <div className="flex flex-col items-center gap-3 border-t border-slate-100 px-5 py-14 text-center">
-              <Search size={24} className="text-slate-400" />
-              <h3 className="font-semibold">No candidates match your filters</h3>
-              <button className="btn btn-sm" onClick={reset}>
+            <div className="flex flex-col items-center gap-3 border-t border-line-subtle px-5 py-14 text-center">
+              <Search size={22} className="text-ink-subtle" />
+              <h3 className="font-semibold text-ink">No candidates match your filters</h3>
+              <button type="button" className="btn btn-sm" onClick={reset}>
                 Show all candidates
               </button>
             </div>
           )}
-          {chosen.length > 0 && compareJob && (
-            <div className="sticky bottom-2 z-10 m-2 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 bg-white px-4 py-3 shadow-lg">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">
-                  {chosen.length} selected · {compareJob.title}
-                </p>
-                {chosen.length === 1 && (
-                  <p className="text-xs text-slate-500">Select another candidate for this job.</p>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <button className="btn btn-sm" onClick={() => setSelected([])}>
-                  Clear
-                </button>
-                <button
-                  className="btn btn-primary btn-sm"
-                  disabled={chosen.length < 2}
-                  onClick={() => setComparing(true)}
-                >
-                  <Columns2 size={15} />
-                  Compare
-                </button>
-              </div>
-            </div>
-          )}
+
+          <AnimatePresence>
+            {chosen.length > 0 && compareJob && (
+              <m.div
+                initial={{ opacity: 0, y: 14, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: EASE_OUT }}
+                className="sticky bottom-3 z-10 m-3 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-lg)] border border-accent-border bg-surface-elevated/92 px-4 py-3 shadow-[var(--shadow-float)] backdrop-blur-md"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft text-[12px] font-semibold tabular-nums text-accent-text">
+                    {chosen.length}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-[13.5px] font-semibold text-ink">
+                      {chosen.length} selected · {compareJob.title}
+                    </p>
+                    {chosen.length === 1 && (
+                      <p className="text-[12px] text-ink-muted">
+                        Select another candidate for this job.
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button type="button" className="btn btn-sm" onClick={() => setSelected([])}>
+                    Clear
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={chosen.length < 2}
+                    onClick={() => setComparing(true)}
+                  >
+                    <Columns2 size={14} />
+                    Compare
+                  </button>
+                </div>
+              </m.div>
+            )}
+          </AnimatePresence>
+
           {comparing && compareJob && (
             <Comparison job={compareJob} chosen={chosen} close={() => setComparing(false)} />
           )}
@@ -420,19 +455,20 @@ function Comparison({
 }) {
   return (
     <Dialog name="Compare candidates" wide onClose={close}>
-      <div className="p-5">
-        <h3 className="font-semibold">{job.title}</h3>
-        <p className="muted mt-1">
-          A missing match means the skill wasn’t found in the résumé. Check the original before deciding.
+      <div className="border-b border-line-subtle px-5 py-4">
+        <h3 className="text-[15px] font-semibold text-ink">{job.title}</h3>
+        <p className="muted mt-0.5 text-[13px]">
+          A missing match means the skill wasn’t found in the résumé. Check the original before
+          deciding.
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50">
-            <tr>
+      <div className="overflow-x-auto pb-2">
+        <table className="w-full text-left text-[13.5px]">
+          <thead className="bg-surface-subtle">
+            <tr className="border-b border-line">
               <th
                 scope="col"
-                className="sticky left-0 min-w-28 bg-slate-50 p-4 text-xs font-medium text-slate-500"
+                className="sticky left-0 min-w-32 bg-surface-subtle p-4 text-[12px] font-medium text-ink-muted"
               >
                 Criteria
               </th>
@@ -442,16 +478,20 @@ function Comparison({
                   key={item.applicationId}
                   className="min-w-44 p-4 [overflow-wrap:anywhere]"
                 >
-                  <Link href={detailUrl(item)} className="font-semibold text-teal-700 hover:underline">
-                    {item.candidate.name}
+                  <Link
+                    href={detailUrl(item)}
+                    className="inline-flex items-center gap-2 font-semibold text-accent-text hover:underline"
+                  >
+                    <Avatar name={item.candidate.name} small />
+                    <span>{item.candidate.name}</span>
                   </Link>
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-line-subtle">
             <tr>
-              <th scope="row" className="sticky left-0 bg-white p-4 font-medium">
+              <th scope="row" className="sticky left-0 bg-surface-elevated p-4 font-medium text-ink">
                 Match
               </th>
               {chosen.map(({ applicationId, candidate }) => (
@@ -461,7 +501,7 @@ function Comparison({
               ))}
             </tr>
             <tr>
-              <th scope="row" className="sticky left-0 bg-white p-4 font-medium">
+              <th scope="row" className="sticky left-0 bg-surface-elevated p-4 font-medium text-ink">
                 Stage
               </th>
               {chosen.map(({ applicationId, candidate }) => (
@@ -471,68 +511,74 @@ function Comparison({
               ))}
             </tr>
             {[...job.requiredSkills, ...job.preferredSkills].map((skill, index) => (
-              <tr key={index}>
+              <tr key={index} className="hover:bg-surface-hover/50">
                 <th
                   scope="row"
-                  className="sticky left-0 max-w-44 bg-white px-4 py-3 font-medium [overflow-wrap:anywhere]"
+                  className="sticky left-0 max-w-48 bg-surface-elevated px-4 py-3 font-medium text-ink [overflow-wrap:anywhere]"
                 >
                   {skill}
-                  <span className="block text-xs font-normal text-slate-500">
+                  <span className="mt-0.5 block text-[11.5px] font-normal text-ink-muted">
                     {index < job.requiredSkills.length ? 'Required' : 'Preferred'}
                   </span>
                 </th>
-                {chosen.map(({ applicationId, candidate }) => (
-                  <td key={applicationId} className="p-4">
-                    {candidate.matchAnalysis.matchedSkills.some(
-                      (value) => value.toLowerCase() === skill.toLowerCase(),
-                    ) ? (
-                      <span className="inline-flex items-center gap-1 text-teal-700">
-                        <Check size={16} />
-                        Found
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-slate-500">
-                        <X size={16} />
-                        Unverified
-                      </span>
-                    )}
-                  </td>
-                ))}
+                {chosen.map(({ applicationId, candidate }) => {
+                  const found = candidate.matchAnalysis.matchedSkills.some(
+                    (value) => value.toLowerCase() === skill.toLowerCase(),
+                  );
+                  return (
+                    <td key={applicationId} className="p-4">
+                      {found ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-[12px] font-medium text-accent-text">
+                          <Check size={13} />
+                          Found
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-subtle">
+                          <X size={13} />
+                          Unverified
+                        </span>
+                      )}
+                    </td>
+                  );
+                })}
               </tr>
             ))}
             <tr>
-              <th scope="row" className="sticky left-0 bg-white p-4 font-medium">
+              <th scope="row" className="sticky left-0 bg-surface-elevated p-4 font-medium text-ink">
                 Experience
               </th>
               {chosen.map(({ applicationId, candidate }) => (
                 <td
                   key={applicationId}
-                  className="p-4 align-top text-slate-600 [overflow-wrap:anywhere]"
+                  className="p-4 align-top text-ink-secondary [overflow-wrap:anywhere]"
                 >
                   {candidate.experienceSummary || 'Unverified'}
                 </td>
               ))}
             </tr>
             <tr>
-              <th scope="row" className="sticky left-0 bg-white p-4 font-medium">
+              <th scope="row" className="sticky left-0 bg-surface-elevated p-4 font-medium text-ink">
                 Education
               </th>
               {chosen.map(({ applicationId, candidate }) => (
                 <td
                   key={applicationId}
-                  className="p-4 align-top text-slate-600 [overflow-wrap:anywhere]"
+                  className="p-4 align-top text-ink-secondary [overflow-wrap:anywhere]"
                 >
                   {candidate.education || 'Unverified'}
                 </td>
               ))}
             </tr>
             <tr>
-              <th scope="row" className="sticky left-0 bg-white p-4 font-medium">
+              <th scope="row" className="sticky left-0 bg-surface-elevated p-4 font-medium text-ink">
                 Evidence
               </th>
               {chosen.map((item) => (
                 <td key={item.applicationId} className="p-4">
-                  <Link className="font-medium text-teal-700 hover:underline" href={detailUrl(item)}>
+                  <Link
+                    className="font-medium text-accent-text hover:underline"
+                    href={detailUrl(item)}
+                  >
                     Review profile
                   </Link>
                 </td>

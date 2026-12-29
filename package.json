@@ -21,6 +21,7 @@
     "@napi-rs/canvas": "1.2.1",
     "@tesseract.js-data/eng": "1.0.0",
     "lucide-react": "^0.546.0",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "onnxruntime-node": "1.31.1",
     "pdfjs-dist": "6.5.438",

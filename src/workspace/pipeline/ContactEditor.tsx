@@ -30,10 +30,10 @@ export function ContactEditor({ candidate, saving, error, onSave, onClose }: Pro
   return (
     <Dialog name="Edit contact" onClose={onClose} busy={saving}>
       <form className="p-5" onSubmit={submit} autoComplete="off">
-        <p className="muted mb-4">
+        <p className="muted mb-4 text-[13px]">
           Changes apply only to this application. The original résumé and match score stay the same.
         </p>
-        <fieldset className="min-w-0 space-y-3" disabled={saving}>
+        <fieldset className="min-w-0 space-y-3.5" disabled={saving}>
           <label className="block">
             <span className="label">Name</span>
             <input
@@ -86,7 +86,7 @@ export function ContactEditor({ candidate, saving, error, onSave, onClose }: Pro
           </label>
         </fieldset>
         {error && (
-          <p className="mt-3 text-sm text-red-700" role="alert">
+          <p className="mt-3 text-[13px] text-danger-fg" role="alert">
             {error}
           </p>
         )}

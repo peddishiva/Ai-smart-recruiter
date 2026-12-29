@@ -1,67 +1,62 @@
 import Link from 'next/link';
-import { BriefcaseBusiness, CircleCheckBig, Files, Plus, Upload } from 'lucide-react';
+import { BriefcaseBusiness, Check, CircleCheckBig, Files, Plus, Upload } from 'lucide-react';
 import type { Job } from '@/types';
 
-function ResumeGraphic() {
+function LayeredResumeGraphic() {
   return (
-    <svg
-      viewBox="0 0 340 248"
-      fill="none"
-      aria-hidden="true"
-      className="mx-auto hidden w-full max-w-[22rem] sm:block"
-    >
-      <ellipse
-        cx="177"
-        cy="122"
-        rx="148"
-        ry="90"
-        transform="rotate(-20 177 122)"
-        stroke="#96cfc3"
-        strokeDasharray="4 6"
+    <div aria-hidden="true" className="relative mx-auto hidden h-[230px] w-full max-w-[330px] sm:block">
+      {/* Subtle radial glow */}
+      <div
+        className="pointer-events-none absolute inset-4 rounded-full opacity-60 blur-2xl"
+        style={{
+          background: 'radial-gradient(circle, var(--accent-soft-strong) 0%, transparent 72%)',
+        }}
       />
-      <circle cx="41" cy="131" r="4" fill="#44af9b" />
-      <circle cx="245" cy="31" r="4" fill="#44af9b" />
-      <g transform="rotate(-14 134 120)">
-        <rect x="63" y="28" width="140" height="184" rx="12" fill="#abded2" stroke="#7bc5b5" />
-        <rect x="78" y="44" width="33" height="33" rx="9" fill="#fff" fillOpacity=".7" />
-        <path
-          d="M79 96h96m-96 14h57m-57 14h89m-89 14h73"
-          stroke="#6ebead"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-      </g>
-      <g transform="rotate(7 173 113)">
-        <rect x="104" y="22" width="142" height="188" rx="12" fill="#147969" fillOpacity=".13" />
-        <rect x="104" y="15" width="142" height="188" rx="12" fill="#fff" stroke="#90c7bc" />
-        <circle cx="140" cy="54" r="20" fill="#daf3ed" />
-        <circle cx="140" cy="49" r="6.5" fill="#288f80" />
-        <path d="M128 68c1-15 23-15 24 0a19 19 0 0 1-24 0Z" fill="#288f80" />
-        <path d="M174 49h50" stroke="#194c47" strokeWidth="7" strokeLinecap="round" />
-        <path
-          d="M174 62h31M123 94h77m-77 13h99m-99 13h54m-54 35h89m-89 14h58"
-          stroke="#cddfdc"
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <path d="M123 141h42" stroke="#419d8c" strokeWidth="5" strokeLinecap="round" />
-      </g>
-      <g strokeLinecap="round">
-        <path d="M249 171l41 41" stroke="#153e3d" strokeWidth="16" />
-        <circle
-          cx="218"
-          cy="141"
-          r="47"
-          fill="#d6f4ec"
-          fillOpacity=".9"
-          stroke="#153e3d"
-          strokeWidth="7"
-        />
-        <circle cx="218" cy="141" r="28" fill="#097b6b" />
-        <path d="m205 141 9 9 17-19" stroke="#fff" strokeWidth="5" strokeLinejoin="round" />
-        <path d="M282 70v16m-8-8h16M38 63v12m-6-6h12" stroke="#43ae98" strokeWidth="3" />
-      </g>
-    </svg>
+      {/* Back sheet */}
+      <div className="sr-float-mid absolute top-7 left-7 h-[168px] w-[132px] -rotate-[11deg] rounded-2xl border border-accent-border/70 bg-surface/70 p-3.5 shadow-[var(--shadow-card)] backdrop-blur-sm">
+        <div className="size-7 rounded-lg bg-accent-soft" />
+        <div className="mt-4 space-y-2">
+          <div className="h-1.5 w-3/4 rounded-full bg-border" />
+          <div className="h-1.5 w-full rounded-full bg-border-subtle" />
+          <div className="h-1.5 w-5/6 rounded-full bg-border-subtle" />
+          <div className="h-1.5 w-2/3 rounded-full bg-border-subtle" />
+        </div>
+      </div>
+      {/* Primary foreground sheet */}
+      <div className="sr-float-slow absolute top-3 left-[88px] h-[188px] w-[150px] rotate-[3deg] overflow-hidden rounded-2xl border border-line-strong bg-surface p-4 shadow-[inset_0_1px_0_var(--highlight),var(--shadow-hover)]">
+        <div className="sr-login-scan pointer-events-none absolute inset-x-0 top-0 h-px bg-accent shadow-[0_0_10px_var(--accent)] opacity-70" />
+        <div className="flex items-center gap-2.5">
+          <div className="grid size-8 place-items-center rounded-full bg-accent-soft text-[11px] font-semibold text-accent-text ring-1 ring-inset ring-accent-border">
+            CV
+          </div>
+          <div className="flex-1 space-y-1.5">
+            <div className="h-2 w-4/5 rounded-full bg-ink/80" />
+            <div className="h-1.5 w-1/2 rounded-full bg-border-strong" />
+          </div>
+        </div>
+        <div className="mt-4 space-y-2">
+          <div className="h-1.5 w-full rounded-full bg-border-subtle" />
+          <div className="h-1.5 w-11/12 rounded-full bg-accent-soft-strong" />
+          <div className="h-1.5 w-4/5 rounded-full bg-border-subtle" />
+          <div className="h-1.5 w-3/4 rounded-full bg-accent-soft-strong" />
+        </div>
+        <div className="mt-5 flex flex-wrap gap-1.5">
+          <span className="h-4 w-11 rounded-full bg-accent-soft ring-1 ring-inset ring-accent-border" />
+          <span className="h-4 w-14 rounded-full bg-surface-sunken ring-1 ring-inset ring-line-subtle" />
+          <span className="h-4 w-9 rounded-full bg-accent-soft ring-1 ring-inset ring-accent-border" />
+        </div>
+      </div>
+      {/* Floating match pill */}
+      <div className="sr-float-mid absolute right-2 bottom-5 flex items-center gap-2 rounded-xl border border-accent-border bg-surface-elevated/95 px-3 py-2 shadow-[var(--shadow-float)] backdrop-blur-sm">
+        <span className="grid size-6 place-items-center rounded-full bg-accent-solid text-white">
+          <Check size={13} strokeWidth={2.5} />
+        </span>
+        <div className="leading-tight">
+          <span className="block text-[11.5px] font-semibold text-ink">Evidence linked</span>
+          <span className="block text-[10.5px] text-ink-muted">Skills &amp; tenure verified</span>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -110,38 +105,43 @@ export function GettingStarted({ jobs, job }: { jobs: Job[]; job?: Job }) {
 
   return (
     <div className="panel overflow-hidden">
-      <div className="grid items-center gap-6 bg-gradient-to-br from-[#f5fbf9] to-[#dff4ee] p-6 sm:grid-cols-[1.2fr_1fr] sm:p-8 lg:px-12 lg:py-9">
-        <div className="max-w-[29rem]">
-          <p className="mb-3 text-xs font-semibold uppercase tracking-[0.14em] text-teal-800">
-            {initial ? 'Getting started' : 'Next step'}
-          </p>
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-900 lg:text-[2rem] lg:leading-tight">
+      <div
+        className="grid items-center gap-8 border-b border-line-subtle p-6 sm:grid-cols-[1.2fr_1fr] sm:p-9 lg:px-12 lg:py-11"
+        style={{
+          backgroundImage:
+            'radial-gradient(ellipse at 85% 45%, var(--accent-soft) 0%, transparent 62%)',
+        }}
+      >
+        <div className="max-w-[30rem]">
+          <h2 className="text-[24px] font-[660] leading-[1.2] tracking-[-0.03em] text-ink lg:text-[30px]">
             {title}
           </h2>
-          <p className="mt-3 text-[15px] leading-relaxed text-slate-600">{description}</p>
+          <p className="mt-3 text-[14.5px] leading-relaxed text-ink-secondary">{description}</p>
           <div className="mt-6">
-            <Link href={action} className="btn btn-primary">
+            <Link href={action} className="btn btn-primary min-h-10 px-4">
               {initial ? (
-                <Plus size={17} />
+                <Plus size={16} />
               ) : canUpload ? (
-                <Upload size={17} />
+                <Upload size={16} />
               ) : (
-                <BriefcaseBusiness size={17} />
+                <BriefcaseBusiness size={16} />
               )}
               {initial ? 'Create job' : canUpload ? 'Upload résumés' : job ? 'Edit job' : 'Manage jobs'}
             </Link>
           </div>
         </div>
-        <ResumeGraphic />
+        <LayeredResumeGraphic />
       </div>
-      <ol className="grid gap-6 p-6 sm:p-8 md:grid-cols-3 lg:gap-10 lg:px-12">
-        {steps.map(({ title, icon: Icon, detail }) => (
-          <li key={title}>
-            <div className="flex items-center gap-2">
-              <Icon size={18} className="shrink-0 text-teal-700" aria-hidden="true" />
-              <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
+      <ol className="grid divide-y divide-line-subtle bg-surface md:grid-cols-3 md:divide-x md:divide-y-0">
+        {steps.map(({ title: stepTitle, icon: Icon, detail }) => (
+          <li key={stepTitle} className="p-6 sm:px-7 lg:px-9">
+            <div className="flex items-center gap-2.5">
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent-text">
+                <Icon size={15} aria-hidden="true" />
+              </span>
+              <h3 className="text-[14px] font-semibold text-ink">{stepTitle}</h3>
             </div>
-            <p className="mt-1.5 text-sm leading-6 text-slate-600">{detail}</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-muted">{detail}</p>
           </li>
         ))}
       </ol>

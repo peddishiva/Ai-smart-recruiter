@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState, useRef, useEffect, type FormEvent } from 'react';
-import { ArrowUpRight, ChevronDown, Sparkles } from 'lucide-react';
+import { ArrowUpRight, ChevronDown, LoaderCircle, Sparkles } from 'lucide-react';
 import type { Job, ApplicationRecord } from '@/types';
 import { api } from './api';
 import { detailUrl } from './pipeline/shared';
@@ -47,23 +47,29 @@ export function BatchSearch({ applications, job }: { applications: ApplicationRe
   }
 
   return (
-    <details className="group border-t border-slate-100 bg-teal-50/50">
-      <summary className="flex items-center gap-2 px-4 py-3 font-semibold text-teal-800 sm:px-5">
-        <Sparkles size={16} />
+    <details className="group border-t border-accent-border/60 bg-accent-soft/45">
+      <summary className="sr-summary flex items-center gap-2.5 px-4 py-3 text-[13.5px] font-semibold text-accent-text hover:bg-accent-soft/75 sm:px-5">
+        <Sparkles size={15} className="shrink-0" />
         Find related experience with AI
-        <ChevronDown className="ml-auto group-open:rotate-180" size={16} />
+        <span className="hidden rounded-full bg-surface/80 px-2 py-0.5 text-[11px] font-medium text-ink-muted ring-1 ring-inset ring-accent-border sm:inline">
+          Local search
+        </span>
+        <ChevronDown
+          className="ml-auto shrink-0 transition-transform duration-200 group-open:rotate-180"
+          size={15}
+        />
       </summary>
-      <div className="px-4 pb-5 sm:px-5">
-        <p className="text-[13px] text-slate-600">
-          Describe a responsibility to find the five closest passages across the filtered résumés. Job
-          scores stay unchanged.
+      <div className="px-4 pb-5 pt-1 sm:px-5">
+        <p className="text-[12.5px] text-ink-muted">
+          Describe a responsibility to find the five closest passages across the filtered résumés.
+          Job scores stay unchanged.
         </p>
         <form className="mt-3 flex flex-wrap gap-2" onSubmit={search}>
           <input
             required
             maxLength={300}
             aria-label="Describe experience"
-            className="field min-w-40 flex-1"
+            className="field min-w-44 flex-1 bg-surface"
             placeholder="e.g. Scaling a payments platform"
             disabled={busy}
             value={query}
@@ -75,6 +81,7 @@ export function BatchSearch({ applications, job }: { applications: ApplicationRe
             }}
           />
           <button type="submit" className="btn btn-primary" disabled={!query.trim() || busy}>
+            {busy && <LoaderCircle size={14} className="motion-safe:animate-spin" />}
             Search résumés
           </button>
           {busy && (
@@ -83,35 +90,54 @@ export function BatchSearch({ applications, job }: { applications: ApplicationRe
             </button>
           )}
         </form>
-        <p role="status" className="mt-2 text-xs text-slate-600">
-          {busy || count > 0 ? count + ' of ' + applications.length + ' searched' : ''}
-          {!busy && count > 0 && !results.length ? ' · No close passages found.' : ''}
-        </p>
+        {(busy || count > 0) && (
+          <div className="mt-3">
+            <div className="flex items-center justify-between text-[12px] tabular-nums text-ink-muted">
+              <p role="status">
+                {count} of {applications.length} searched
+                {!busy && count > 0 && !results.length ? ' · No close passages found.' : ''}
+              </p>
+            </div>
+            {busy && (
+              <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface">
+                <div
+                  className="h-full bg-accent transition-[width] duration-300"
+                  style={{ width: `${(count / Math.max(1, applications.length)) * 100}%` }}
+                />
+              </div>
+            )}
+          </div>
+        )}
         {error && (
-          <p role="alert" className="text-red-700">
+          <p role="alert" className="mt-2 text-[13px] text-danger-fg">
             {error}
           </p>
         )}
-        {results.map((result) => {
-          const application = apps.get(result.id);
-          return (
-            application && (
-              <Link
-                key={result.id}
-                href={detailUrl(application)}
-                className="mt-3 block rounded-xl border border-teal-100 bg-white p-4 transition hover:border-teal-500"
-              >
-                <span className="flex items-center gap-1 font-semibold text-teal-800">
-                  {application.candidate.name}
-                  <ArrowUpRight size={14} />
-                </span>
-                <blockquote className="mt-1 leading-relaxed break-words text-slate-700">
-                  {result.quote}
-                </blockquote>
-              </Link>
-            )
-          );
-        })}
+        <div className="mt-3 grid gap-2.5">
+          {results.map((result) => {
+            const application = apps.get(result.id);
+            return (
+              application && (
+                <Link
+                  key={result.id}
+                  href={detailUrl(application)}
+                  className="group/item block rounded-xl border border-accent-border bg-surface p-4 shadow-xs transition-all hover:border-accent hover:shadow-[var(--shadow-hover)]"
+                >
+                  <span className="flex items-center justify-between gap-2 text-[13.5px] font-semibold text-accent-text">
+                    <span className="truncate">{application.candidate.name}</span>
+                    <ArrowUpRight
+                      size={14}
+                      className="shrink-0 transition-transform duration-150 group-hover/item:translate-x-0.5 group-hover/item:-translate-y-0.5"
+                    />
+                  </span>
+                  <blockquote className="mt-1.5 text-[13.5px] leading-relaxed break-words text-ink-secondary">
+                    {result.quote}
+                  </blockquote>
+                </Link>
+              )
+            );
+          })}
+        </div>
       </div>
     </details>
   );

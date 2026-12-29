@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { AnimatePresence, m } from 'motion/react';
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,7 +14,8 @@ import {
 } from 'lucide-react';
 import type { ApplicationRecord, Job } from '@/types';
 import { api } from '@/workspace/api';
-import { detailUrl, formatSize } from './shared';
+import { EASE_OUT, SPRING_SNAPPY } from '@/workspace/motion';
+import { detailUrl, formatSize, scoreColor } from './shared';
 
 type Row = {
   id: number;
@@ -35,6 +37,51 @@ function prepare(file: File, id: number): Row {
   return { ...base, state: 'ready', file };
 }
 
+function DropStackIcon({ active, compact }: { active: boolean; compact: boolean }) {
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative mx-auto ${compact ? 'mb-3 h-14 w-28' : 'mb-5 h-20 w-36'}`}
+    >
+      {/* Left back sheet */}
+      <m.div
+        animate={
+          active
+            ? { x: -30, y: 2, rotate: -19, scale: 1.04 }
+            : { x: -20, y: 5, rotate: -13, scale: 0.96 }
+        }
+        transition={SPRING_SNAPPY}
+        className={`absolute top-1 left-1/2 -translate-x-1/2 rounded-xl border border-accent-border bg-accent-soft/85 shadow-xs ${
+          compact ? 'h-12 w-10' : 'h-16 w-[52px]'
+        }`}
+      />
+      {/* Right back sheet */}
+      <m.div
+        animate={
+          active
+            ? { x: 30, y: 2, rotate: 19, scale: 1.04 }
+            : { x: 20, y: 5, rotate: 13, scale: 0.96 }
+        }
+        transition={SPRING_SNAPPY}
+        className={`absolute top-1 left-1/2 -translate-x-1/2 rounded-xl border border-line-strong/80 bg-surface shadow-xs ${
+          compact ? 'h-12 w-10' : 'h-16 w-[52px]'
+        }`}
+      />
+      {/* Center primary sheet */}
+      <m.div
+        animate={active ? { y: -6, scale: 1.06 } : { y: 0, scale: 1 }}
+        transition={SPRING_SNAPPY}
+        className={`absolute top-0 left-1/2 grid -translate-x-1/2 place-items-center overflow-hidden rounded-xl border bg-surface-elevated shadow-[inset_0_1px_0_var(--highlight),var(--shadow-hover)] ${
+          compact ? 'h-13 w-11' : 'h-[72px] w-[58px]'
+        } ${active ? 'border-accent text-accent' : 'border-line-strong text-accent-text'}`}
+      >
+        <CloudUpload size={compact ? 19 : 23} />
+        {active && <div className="sr-scan-beam sr-scan-beam-active top-0" />}
+      </m.div>
+    </div>
+  );
+}
+
 export function Upload({ job }: { job: Job }) {
   const router = useRouter();
   const chooser = useRef<HTMLInputElement>(null);
@@ -43,11 +90,13 @@ export function Upload({ job }: { job: Job }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [magnet, setMagnet] = useState({ x: 0, y: 0 });
   const candidatesUrl = `/jobs/${job.id}/candidates`;
   const ready = rows.filter((row) => row.state === 'ready');
   const saved = rows.filter((row) => row.state === 'saved').length;
   const errors = rows.filter((row) => row.state === 'failed' || row.state === 'invalid').length;
   const finished = rows.length - ready.length - rows.filter((row) => row.state === 'sending').length;
+  const allComplete = !running && rows.length > 0 && ready.length === 0 && saved > 0;
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => {
@@ -120,9 +169,9 @@ export function Upload({ job }: { job: Job }) {
 
   if (job.status !== 'open') {
     return (
-      <section className="panel p-6">
+      <section className="panel p-6 sm:p-8">
         <h2 className="section-title">Uploads are paused</h2>
-        <p className="muted mt-1 mb-4">Set this job to open before adding résumés.</p>
+        <p className="muted mt-1.5 mb-5">Set this job to open before adding résumés.</p>
         <Link href={`/jobs/${job.id}/edit`} className="btn">
           Edit job
         </Link>
@@ -132,9 +181,22 @@ export function Upload({ job }: { job: Job }) {
 
   return (
     <div className="stack">
-      <section className="panel p-5 sm:p-6">
-        <h2 className="section-title">Upload résumés</h2>
-        <p className="muted mt-1">Add one or more files to rank candidates for {job.title}.</p>
+      <section className="panel p-5 sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h2 className="section-title">Upload résumés</h2>
+            <p className="muted mt-1">
+              Add one or more files to rank candidates for <span className="font-medium text-ink">{job.title}</span>.
+            </p>
+          </div>
+          <div className="hidden items-center gap-1.5 sm:flex">
+            {['PDF', 'DOCX', 'DOC', 'TXT'].map((ext) => (
+              <span key={ext} className="chip text-[11px] font-medium">
+                {ext}
+              </span>
+            ))}
+          </div>
+        </div>
         <input
           ref={chooser}
           type="file"
@@ -149,163 +211,265 @@ export function Upload({ job }: { job: Job }) {
           }}
         />
         <button
-          className={`mt-5 flex w-full flex-col items-center rounded-xl border-2 border-dashed px-4 text-center transition-colors disabled:opacity-60 ${rows.length ? 'py-6' : 'py-11'} ${dragging ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-slate-50/70 enabled:hover:border-teal-600 enabled:hover:bg-teal-50/50'}`}
+          type="button"
+          className={`group relative mt-5 flex w-full flex-col items-center overflow-hidden rounded-[var(--radius-lg)] border border-dashed px-4 text-center transition-[border-color,background-color,box-shadow] duration-200 disabled:opacity-60 ${
+            rows.length ? 'py-7' : 'py-14'
+          } ${
+            dragging
+              ? 'border-accent bg-accent-soft/80 shadow-[inset_0_0_0_1px_var(--accent),0_12px_32px_-12px_var(--accent-soft-strong)]'
+              : 'border-line-strong bg-surface-subtle enabled:hover:border-accent enabled:hover:bg-accent-soft/45'
+          }`}
           onDragOver={(event) => {
             event.preventDefault();
-            setDragging(!running);
+            if (!running) {
+              setDragging(true);
+              const rect = event.currentTarget.getBoundingClientRect();
+              const dx = ((event.clientX - rect.left) / rect.width - 0.5) * 10;
+              const dy = ((event.clientY - rect.top) / rect.height - 0.5) * 8;
+              setMagnet({ x: Math.max(-5, Math.min(5, dx)), y: Math.max(-4, Math.min(4, dy)) });
+            }
           }}
-          onDragLeave={() => setDragging(false)}
+          onDragLeave={() => {
+            setDragging(false);
+            setMagnet({ x: 0, y: 0 });
+          }}
           onDrop={(event) => {
             event.preventDefault();
             setDragging(false);
+            setMagnet({ x: 0, y: 0 });
             enqueue(event.dataTransfer.files);
           }}
           disabled={running}
           onClick={() => chooser.current?.click()}
         >
-          <span className="pointer-events-none flex flex-col items-center">
-            <span className="mb-3 rounded-xl border border-slate-200 bg-white p-3 text-teal-700 shadow-sm">
-              <CloudUpload size={24} />
-            </span>
-            <span className="text-sm font-semibold">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-60 transition-opacity duration-300"
+            style={{
+              backgroundImage:
+                'radial-gradient(ellipse at 50% 35%, var(--accent-soft) 0%, transparent 65%)',
+              opacity: dragging ? 0.95 : 0.35,
+            }}
+          />
+          <m.span
+            animate={{ x: magnet.x, y: magnet.y }}
+            transition={SPRING_SNAPPY}
+            className="pointer-events-none relative flex flex-col items-center"
+          >
+            <DropStackIcon active={dragging} compact={rows.length > 0} />
+            <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-ink">
               {dragging ? (
-                'Drop files here'
+                'Drop files to add to queue'
               ) : (
                 <>
                   Drag files here or{' '}
-                  <span className="text-teal-700 underline underline-offset-2">browse files</span>
+                  <span className="text-accent-text underline underline-offset-3">browse files</span>
                 </>
               )}
             </span>
-            <span className="mt-1 text-xs text-slate-500">PDF, DOCX, DOC or TXT · Up to 10 MB each</span>
-            <span className="mt-1 text-xs text-slate-500">
+            <span className="mt-1.5 text-[12.5px] text-ink-muted">
+              PDF, DOCX, DOC or TXT · Up to 10 MB each
+            </span>
+            <span className="mt-1 text-[12px] text-ink-subtle">
               English PDF scans up to 3 pages use local OCR.
             </span>
-          </span>
+          </m.span>
         </button>
-        <p className="mt-4 text-xs leading-5 text-slate-500">
-          Use documents with selectable text. Scanned images need text recognition first. Each résumé is
-          checked for duplicates within this job.
+        <p className="mt-4 text-[12px] leading-relaxed text-ink-subtle">
+          Use documents with selectable text. Scanned images need text recognition first. Each
+          résumé is checked for duplicates within this job.
         </p>
       </section>
 
-      {rows.length > 0 && (
-        <section className="panel overflow-hidden">
-          <div className="page-heading p-5">
-            <div aria-live="polite">
-              <h2 className="section-title">
-                {running
-                  ? `Processed ${finished} of ${rows.length}`
-                  : `${rows.length} file${rows.length === 1 ? '' : 's'}`}
-              </h2>
-              <p className="muted mt-1">
-                {running
-                  ? 'Stay on this page until the batch finishes.'
-                  : `${ready.length} ready · ${saved} saved · ${errors} failed`}
-              </p>
-            </div>
-            {!running && (
-              <div className="flex flex-wrap gap-2">
-                <button className="btn" onClick={() => setRows([])}>
-                  Clear list
-                </button>
-                {ready.length > 0 ? (
-                  <button className="btn btn-primary" onClick={() => processFiles(ready)}>
-                    <CloudUpload size={16} />
-                    Upload {ready.length} {ready.length === 1 ? 'résumé' : 'résumés'}
+      <AnimatePresence>
+        {rows.length > 0 && (
+          <m.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.28, ease: EASE_OUT }}
+            className="panel overflow-hidden"
+          >
+            <div className="page-heading p-5 sm:px-6">
+              <div aria-live="polite">
+                <h2 className="section-title">
+                  {running
+                    ? `Processed ${finished} of ${rows.length}`
+                    : `${rows.length} file${rows.length === 1 ? '' : 's'}`}
+                </h2>
+                <p className="muted mt-1 text-[13px] tabular-nums">
+                  {running
+                    ? 'Stay on this page until the batch finishes.'
+                    : `${ready.length} ready · ${saved} saved · ${errors} failed`}
+                </p>
+              </div>
+              {!running && (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn" onClick={() => setRows([])}>
+                    Clear list
                   </button>
-                ) : (
-                  saved > 0 && (
-                    <Link href={candidatesUrl} className="btn btn-primary">
-                      Review candidates <ArrowRight size={16} />
-                    </Link>
-                  )
-                )}
+                  {ready.length > 0 ? (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      onClick={() => processFiles(ready)}
+                    >
+                      <CloudUpload size={15} />
+                      Upload {ready.length} {ready.length === 1 ? 'résumé' : 'résumés'}
+                    </button>
+                  ) : (
+                    saved > 0 && (
+                      <Link href={candidatesUrl} className="btn btn-primary">
+                        Review candidates <ArrowRight size={15} />
+                      </Link>
+                    )
+                  )}
+                </div>
+              )}
+            </div>
+
+            {running && (
+              <div
+                className="relative h-1 overflow-hidden bg-surface-sunken"
+                role="progressbar"
+                aria-label="Files processed"
+                aria-valuemin={0}
+                aria-valuemax={rows.length}
+                aria-valuenow={finished}
+              >
+                <div
+                  className="h-full bg-accent transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{ width: `${(finished / rows.length) * 100}%` }}
+                />
+                <div className="sr-upload-sweep pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent" />
               </div>
             )}
-          </div>
-          {running && (
-            <div
-              className="h-1 bg-slate-100"
-              role="progressbar"
-              aria-label="Files processed"
-              aria-valuemin={0}
-              aria-valuemax={rows.length}
-              aria-valuenow={finished}
-            >
-              <div
-                className="h-full bg-teal-600 transition-all"
-                style={{ width: `${(finished / rows.length) * 100}%` }}
-              />
-            </div>
-          )}
-          <ul className="divide-y divide-slate-100 border-t border-slate-200">
-            {rows.map((row) => (
-              <li key={row.id} className="flex flex-wrap items-center gap-3 px-5 py-4">
-                <div className="flex min-w-0 flex-[1_1_210px] items-center gap-3">
-                  <FileText className="shrink-0 text-slate-400" size={20} />
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium" title={row.name}>
-                      {row.name}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-500">{formatSize(row.size)}</p>
-                  </div>
-                </div>
-                {row.state === 'ready' && (
-                  <span className="text-sm text-slate-500">{running ? 'Queued' : 'Ready'}</span>
-                )}
-                {row.state === 'sending' && (
-                  <span className="inline-flex items-center gap-2 text-sm text-teal-700">
-                    <LoaderCircle className="motion-safe:animate-spin" size={16} />
-                    Processing
-                  </span>
-                )}
-                {row.error && (
-                  <div className="flex max-w-lg items-center gap-2 text-sm text-red-700">
-                    <CircleAlert size={16} className="shrink-0" />
-                    <span className="[overflow-wrap:anywhere]">{row.error}</span>
-                  </div>
-                )}
-                {row.result && (
-                  <div className="flex min-w-0 items-center gap-2 text-sm font-medium text-teal-800">
-                    <CheckCircle2 size={16} className="shrink-0" />
-                    {running ? (
-                      'Saved'
-                    ) : (
-                      <Link href={row.result.href} className="truncate hover:underline">
-                        {row.result.name} · {row.result.score}% match
-                      </Link>
+
+            <ul className="divide-y divide-line-subtle border-t border-line-subtle">
+              <AnimatePresence initial={false}>
+                {rows.map((row) => (
+                  <m.li
+                    key={row.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.22, ease: EASE_OUT }}
+                    className={`relative flex flex-wrap items-center gap-3 overflow-hidden px-5 py-3.5 sm:px-6 ${
+                      row.state === 'sending' ? 'bg-accent-soft/45' : ''
+                    }`}
+                  >
+                    {row.state === 'sending' && (
+                      <div aria-hidden="true" className="sr-scan-beam sr-scan-beam-active top-0" />
                     )}
-                  </div>
-                )}
-                {!running && (
-                  <div className="flex items-center gap-2">
-                    {row.state === 'failed' && (
-                      <button
-                        className="btn btn-sm"
-                        onClick={() => processFiles([row])}
-                        aria-label={`Retry ${row.name}`}
+                    <div className="flex min-w-0 flex-[1_1_220px] items-center gap-3">
+                      <span
+                        className={`grid size-9 shrink-0 place-items-center rounded-lg border ${
+                          row.state === 'saved'
+                            ? 'border-accent-border bg-accent-soft text-accent-text'
+                            : row.error
+                              ? 'border-danger-border bg-danger-bg text-danger-fg'
+                              : row.state === 'sending'
+                                ? 'border-accent-border bg-surface text-accent'
+                                : 'border-line-subtle bg-surface-subtle text-ink-muted'
+                        }`}
                       >
-                        <RotateCw size={14} />
-                        Retry
-                      </button>
+                        <FileText size={16} />
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[13.5px] font-medium text-ink" title={row.name}>
+                          {row.name}
+                        </p>
+                        <p className="mt-0.5 text-[12px] tabular-nums text-ink-muted">
+                          {formatSize(row.size)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {row.state === 'ready' && (
+                      <span className="rounded-full bg-surface-sunken px-2.5 py-0.5 text-[12px] font-medium text-ink-muted">
+                        {running ? 'Queued' : 'Ready'}
+                      </span>
                     )}
-                    <button
-                      className="rounded-md p-2 text-slate-500 hover:bg-slate-100"
-                      onClick={() =>
-                        setRows((previous) => previous.filter((item) => item.id !== row.id))
-                      }
-                      aria-label={`Remove ${row.name} from list`}
-                    >
-                      <X size={16} />
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                    {row.state === 'sending' && (
+                      <span className="inline-flex items-center gap-2 rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-medium text-accent-text ring-1 ring-accent-border">
+                        <LoaderCircle className="motion-safe:animate-spin" size={13.5} />
+                        Processing
+                      </span>
+                    )}
+                    {row.error && (
+                      <div className="flex max-w-lg items-center gap-1.5 text-[12.5px] text-danger-fg">
+                        <CircleAlert size={15} className="shrink-0" />
+                        <span className="[overflow-wrap:anywhere]">{row.error}</span>
+                      </div>
+                    )}
+                    {row.result && (
+                      <div className="flex min-w-0 items-center gap-2 text-[13px] font-medium text-accent-text">
+                        <CheckCircle2 size={15.5} className="shrink-0" />
+                        {running ? (
+                          'Saved'
+                        ) : (
+                          <Link
+                            href={row.result.href}
+                            className="inline-flex min-w-0 items-center gap-1.5 truncate hover:underline"
+                          >
+                            <span className="truncate">{row.result.name}</span>
+                            <span
+                              aria-hidden="true"
+                              className="size-1.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: scoreColor(row.result.score) }}
+                            />
+                            <span className="shrink-0 tabular-nums">{row.result.score}% match</span>
+                          </Link>
+                        )}
+                      </div>
+                    )}
+
+                    {!running && (
+                      <div className="flex items-center gap-1.5">
+                        {row.state === 'failed' && (
+                          <button
+                            type="button"
+                            className="btn btn-sm"
+                            onClick={() => processFiles([row])}
+                            aria-label={`Retry ${row.name}`}
+                          >
+                            <RotateCw size={13} />
+                            Retry
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="grid size-8 place-items-center rounded-lg text-ink-subtle hover:bg-surface-hover hover:text-ink"
+                          onClick={() =>
+                            setRows((previous) => previous.filter((item) => item.id !== row.id))
+                          }
+                          aria-label={`Remove ${row.name} from list`}
+                        >
+                          <X size={15} />
+                        </button>
+                      </div>
+                    )}
+                  </m.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+
+            {allComplete && (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-accent-border/70 bg-accent-soft/55 px-5 py-3.5 sm:px-6">
+                <p className="text-[13px] font-medium text-accent-text">
+                  Batch complete. Open Candidates to compare ranked matches and inspect evidence.
+                </p>
+                <Link
+                  href={candidatesUrl}
+                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent-text hover:underline"
+                >
+                  Open ranked list <ArrowRight size={14} />
+                </Link>
+              </div>
+            )}
+          </m.section>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
