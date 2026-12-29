@@ -25,7 +25,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       RECRUITER_DATABASE: '.data/test-' + randomUUID() + '.sqlite',
-      RECRUITER_ORIGIN: baseURL,
+      RECRUITER_ORIGIN: '',
       RECRUITER_REGISTRATION: 'open',
     },
   },

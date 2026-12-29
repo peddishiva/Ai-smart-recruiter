@@ -24,8 +24,18 @@ export function failure(error: unknown) {
 export function sameOrigin(req: Request) {
   const origin = req.headers.get('origin');
   const fetchSite = req.headers.get('sec-fetch-site');
+  const url = new URL(req.url);
+  // Next.js can normalize a loopback IP to localhost in the request URL.
+  // Only trust the exact loopback host and port the browser actually contacted.
+  const host = req.headers.get('host');
+  const port = url.port ? ':' + url.port : '';
+  const local = ['localhost', '127.0.0.1', '[::1]'];
+  const allowedOrigin =
+    local.includes(url.hostname) && local.some((name) => host === name + port)
+      ? url.protocol + '//' + host
+      : url.origin;
   if (
-    (origin && origin !== new URL(req.url).origin && origin !== process.env.RECRUITER_ORIGIN) ||
+    (origin && origin !== allowedOrigin && origin !== process.env.RECRUITER_ORIGIN) ||
     (fetchSite && !['same-origin', 'none'].includes(fetchSite))
   ) {
     throw new Problem(403, 'Request origin not allowed.');
