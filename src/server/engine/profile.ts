@@ -35,7 +35,9 @@ function findName(lines: string[]) {
     // "Morgan Docker" above an email address is a person. "React TypeScript" is a skill list.
     const skillWords = words.filter((word) => skillList.test(word)).length;
     const heads =
-      line === lines[0] && skillWords < words.length && lines.slice(1, 5).some((item) => emailPattern.test(item));
+      line === lines[0] &&
+      skillWords < words.length &&
+      lines.slice(1, 5).some((item) => emailPattern.test(item));
     if (!explicit.test(line) && skillWords && !(heads && skillWords === 1)) continue;
     if (words.length === 1 && !explicit.test(line)) continue;
     if (words.length <= 5 && words.every((word) => /^\p{L}[\p{L}\p{M}.'’\-]*$/u.test(word))) {
@@ -72,7 +74,8 @@ function joinWrapped(rows: string[][]) {
         i === 0 &&
         previous &&
         !/[.!?:;]$/.test(previous) &&
-        (/^\p{Ll}/u.test(part) || /(?:,|\b(?:and|or|of|in|with|to|for|using|the|a|an))$/i.test(previous));
+        (/^\p{Ll}/u.test(part) ||
+          /(?:,|\b(?:and|or|of|in|with|to|for|using|the|a|an))$/i.test(previous));
       if (continues) joined[joined.length - 1] += ' ' + part;
       else joined.push(part);
     });
@@ -154,7 +157,7 @@ export function minimumYears(requirement: string): number {
 // Wording that belongs to an employer describes the vacancy, not the applicant.
 const advert = new RegExp(
   [
-    'we(?:[\'’]re| are) (?:looking for|seeking|hiring) (?:an?|someone|people|candidates|experienced|skilled|talented)',
+    "we(?:['’]re| are) (?:looking for|seeking|hiring) (?:an?|someone|people|candidates|experienced|skilled|talented)",
     'the (?:ideal|successful) candidate (?:must|should|will|has|is)',
     '(?:candidates?|applicants?) (?:must|should)',
     'you (?:must|should|will) (?:have|bring|need) (?:an?|at least|\\d+|strong|solid|proven|experience|knowledge)',
@@ -164,14 +167,21 @@ const advert = new RegExp(
   'i',
 );
 export function fromAdvert(line: string, offset: number) {
-  const start = line.slice(Math.max(0, offset - 300), offset).split(/[.!?]\s/).at(-1);
+  const start = line
+    .slice(Math.max(0, offset - 300), offset)
+    .split(/[.!?]\s/)
+    .at(-1);
   return advert.test(start + line.slice(offset, offset + 300).split(/[.!?](?:\s|$)/)[0]);
 }
 
 const numerals = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
 const amount = '(\\d{1,2}(?:\\.\\d{1,2})?|' + numerals.join('|') + ')';
+const durationRange = '(?:\\s*(?:[-–—]|to)\\s*' + amount + ')?';
 const durations = new RegExp(
-  '\\b' + amount + '\\s*\\+?\\s*(years?|yrs?|months?|mos?)\\b' +
+  '\\b' +
+    amount +
+    durationRange +
+    '\\s*\\+?\\s*(years?|yrs?|months?|mos?)\\b' +
     // "2 years and 6 months" is one statement.
     '(?:(?<=y(?:ea)?rs?)\\s*(?:,|and|&)?\\s*(\\d{1,2})\\s*(?:months?|mos?)\\b)?',
   'gi',
@@ -189,17 +199,21 @@ export function readExperience(lines: string[]) {
   let best: { years: number; priority: number; quote: string } | undefined;
   function consider(years: number, priority: number, line: string, offset: number) {
     if (years > 70 || fromAdvert(line, offset)) return;
-    if (best && (priority < best.priority || (priority === best.priority && years <= best.years))) return;
+    if (best && (priority < best.priority || (priority === best.priority && years <= best.years)))
+      return;
     best = { years: Math.round(years * 100) / 100, priority, quote: excerpt(line, offset) };
   }
   for (const line of lines) {
     for (const match of line.matchAll(labelledTotal)) consider(count(match[1]), 2, line, match.index);
     for (const match of line.matchAll(durations)) {
-      const value = count(match[1]);
-      const years = value / (/^m/i.test(match[2]) ? 12 : 1) + Number(match[3] ?? 0) / 12;
+      const [, first, upper, unit, months] = match;
+      const value = count(first);
+      if (upper && count(upper) < value) continue;
+      const years = value / (/^m/i.test(unit) ? 12 : 1) + (upper ? 0 : Number(months ?? 0) / 12);
       const before = line.slice(Math.max(0, match.index - 50), match.index);
       const after = line.slice(match.index + match[0].length, match.index + match[0].length + 60);
-      if (/^\s*[- ]?(old|of age|ago|degree|diploma|program(?:me)?|course|break)\b/i.test(after)) continue;
+      if (/^\s*[- ]?(old|of age|ago|degree|diploma|program(?:me)?|course|break)\b/i.test(after))
+        continue;
       // Length of study, a contract or a company's history is not the applicant's tenure.
       if (
         /^\s*(?:in business|in operation|of (?:history|heritage|trading)|(?:of )?(?:combined|collective))\b/i.test(
@@ -213,7 +227,7 @@ export function readExperience(lines: string[]) {
       if ((after.match(degree)?.index ?? 9) < 2) continue;
       if (
         value > 1 &&
-        /^(?:year|yr)$/i.test(match[2]) &&
+        /^(?:year|yr)$/i.test(unit) &&
         !/^\s*(?:$|[^\p{L}\s]|(?:of|as|in|with|at|for|work\w*|professional|career|track record|tenure)\b|(?:[\w-]+\s+){0,2}exp(?:erience)?\b)/iu.test(
           after,
         )
@@ -223,7 +237,9 @@ export function readExperience(lines: string[]) {
         /\b(age|aged|seeking|requires?|target|less than|under|next|within|up to)\s*[:\-]?\s*$/i.test(
           before,
         ) ||
-        /\b(?:aged?|from)\s+\d{1,2}\s*(?:to|[-–—])\s*$/i.test(before)
+        (upper &&
+          /\bfrom\s*$/i.test(before) &&
+          /\b(?:children|kids|pupils|students|patients|ages?)\b/i.test(before))
       )
         continue;
       const explicit =

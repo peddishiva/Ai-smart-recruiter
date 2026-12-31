@@ -49,12 +49,12 @@ async function main() {
       });
     }
     console.table(rows);
-    // Each edit rewrites the whole row, and the original file is part of that row.
+    // Vary the size of the separately stored file while editing metadata.
     const large = [];
     for (const kilobytes of [2, 200, 1000]) {
       const job = workspace.saveJob(opening);
       for (const text of resumes(50, kilobytes)) await workspace.add(job.id, 'resume.txt', Buffer.from(text));
-      db.prepare('UPDATE applications SET original=randomblob(?) WHERE jobId=?').run(kilobytes * 1024, job.id);
+      db.prepare('UPDATE application_files SET original=randomblob(?) WHERE applicationId IN (SELECT id FROM applications WHERE jobId=?)').run(kilobytes * 1024, job.id);
       const notes = workspace.applications(job.id).map(({ applicationId }) => {
         const start = performance.now();
         workspace.change(job.id, applicationId, { note: 'Benchmark note' });

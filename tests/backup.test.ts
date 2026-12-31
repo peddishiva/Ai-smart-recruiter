@@ -89,7 +89,7 @@ test('backup refuses to overwrite files and verify reports damage', async () => 
     assert.ok(!existsSync(path.join(folder, 'absent.sqlite')));
     assert.equal(script().status, 1);
     assert.equal(script('verify', live).status, 0);
-    db.prepare("UPDATE applications SET original=x'00'").run();
+    db.prepare("UPDATE application_files SET original=x'00'").run();
     db.close();
     const damaged = script('verify', live);
     assert.equal(damaged.status, 1);

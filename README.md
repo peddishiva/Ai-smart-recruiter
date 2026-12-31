@@ -2,9 +2,11 @@
 
 A local recruiting CRM for reviewing batches of résumés against individual jobs. Recruiters can compare up to three candidates side by side, inspect matched passages, correct contact information, save notes and record decisions. Each account has a private workspace.
 
+**Existing installations** should follow [the offline database upgrade guide](docs/UPGRADE.md) before starting the updated server.
+
 ## Start on one computer
 
-Use Node.js 22.13+ or Node.js 24, npm and curl. The initial installation and model download require internet access. All résumé processing runs locally.
+Use Node.js 22.24+ or Node.js 24, npm and curl. The initial installation and model download require internet access. All résumé processing runs locally.
 
 ```sh
 npm ci

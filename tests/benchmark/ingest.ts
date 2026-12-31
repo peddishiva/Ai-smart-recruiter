@@ -35,7 +35,7 @@ async function start() {
   assert.ok(free, 'Port ' + port + ' is busy. Choose another with --port.');
   server = spawn(
     process.execPath,
-    ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '-p', String(port)],
+    [require.resolve('next/dist/bin/next'), 'start', '--hostname', '127.0.0.1', '-p', String(port)],
     {
       stdio: 'ignore',
       windowsHide: true,
