@@ -41,10 +41,28 @@ function getModel() {
 }
 
 const personal =
-  /^(?:full name|name|phone|mobile(?: number)?(?=\s*[:+\d])|tel|contact|e-?mail|website|linkedin|address|location|city|based in|nationality|citizenship|gender|date of birth|dob|marital status|religion|pronouns|age)\b/i;
+  /^(?:full name|tel|linkedin|based in|nationality|citizenship|gender|date of birth|dob|marital status|religion|pronouns|age)\b/i;
+// These labels also start ordinary sentences such as "Phone support for customers". Treat
+// them as a contact field when a separator, a number or only capitalized words follow.
+const label = /^(?:name|phone|mobile|contact|e-?mail|website|address|location|city)\b(.*)$/i;
+const labelled = (line: string) => {
+  const value = line.match(label)?.[1];
+  return value !== undefined && (/^\s*(?:number\b|[:|+(\d]|[-–—]\s)/i.test(value) || !/\s\p{Ll}/u.test(value));
+};
 const contact = /@|https?:\/\/|www\.|linkedin\.com|github\.com\/|(?:\d[\s.()-]*){9,}/i;
-const streetAddress =
-  /^(?:apartment|apt\.?|flat|suite|p\.?o\.? box)\s+\S+|^\d[\w/-]*\s+.{1,100}\b(?:street|st|avenue|ave|drive|dr|boulevard|blvd|road|rd|lane|ln|way|court|ct|parkway|pkwy)\b/i;
+const unit = /^(?:apartment|apt\.?|flat|suite|p\.?o\.? box)\s+\S+/i;
+const street = '(?:street|st|avenue|ave|drive|dr|boulevard|blvd|road|rd|lane|ln|way|court|ct|parkway|pkwy)';
+// A capitalized street name, or any short one followed by a comma, number or line end.
+// "8 years finding new ways to drive revenue" is neither.
+const numbered = new RegExp(
+  "^\\d[\\w/-]*,?\\s+((?:[\\p{L}\\d.'’-]+\\s+){1,4})" + street + '\\b\\s*(?=(.?))',
+  'iu',
+);
+const streetAddress = (line: string) => {
+  const match = line.match(numbered);
+  if (!match) return unit.test(line);
+  return !/(?:^|\s)\p{Ll}/u.test(match[1]) || /^(?:[,.\d]|$)/.test(match[2]);
+};
 
 function passages(text: string) {
   const source = text.slice(0, 150_000);
@@ -54,7 +72,7 @@ function passages(text: string) {
   // Keep each excerpt verbatim so a reviewer can find it in the extracted text.
   for (let line of source.split(/[\r\n|•]+|(?<=[.!?])\s+(?=[\p{Lu}\d])/u)) {
     line = line.trim().replace(/^[-–—*]\s+/, '');
-    if (!line || personal.test(line) || contact.test(line) || streetAddress.test(line)) continue;
+    if (!line || personal.test(line) || labelled(line) || contact.test(line) || streetAddress(line)) continue;
     // A short, unpunctuated accomplishment may resemble a name to the profile parser.
     if (
       line === profile.name &&
