@@ -146,6 +146,7 @@ export class Workspace {
               skills: result.skills,
               resumeSummary: result.resumeSummary,
               experienceSummary: result.experienceSummary,
+              experienceYears: result.experienceYears,
             };
             this.saveChange(app, 'Match recalculated after job edit', at);
           }

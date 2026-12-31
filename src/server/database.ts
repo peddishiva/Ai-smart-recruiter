@@ -48,7 +48,11 @@ export function transaction<T>(db: DatabaseSync, run: () => T) {
     db.exec('COMMIT');
     return value;
   } catch (error) {
-    db.exec('ROLLBACK');
+    try {
+      db.exec('ROLLBACK');
+    } catch {
+      // SQLite already ended the transaction, for example when the disk is full.
+    }
     throw error;
   }
 }
