@@ -65,19 +65,18 @@ export function excerpt(line: string, offset = 0) {
 // list entries keep their own context.
 function joinWrapped(rows: string[][]) {
   const joined: string[] = [];
-  let open = false;
+  let previous = '';
   for (const row of rows) {
     row.forEach((part, i) => {
-      const last = joined.length - 1;
       const continues =
         i === 0 &&
-        open &&
-        !/[.!?:;]$/.test(joined[last]) &&
-        (/^\p{Ll}/u.test(part) || /(?:,|\b(?:and|or|of|in|with|to|for|using|the|a|an))$/i.test(joined[last]));
-      if (continues) joined[last] += ' ' + part;
+        previous &&
+        !/[.!?:;]$/.test(previous) &&
+        (/^\p{Ll}/u.test(part) || /(?:,|\b(?:and|or|of|in|with|to|for|using|the|a|an))$/i.test(previous));
+      if (continues) joined[joined.length - 1] += ' ' + part;
       else joined.push(part);
     });
-    open = row.length > 0;
+    previous = row.at(-1) ?? '';
   }
   return joined;
 }
