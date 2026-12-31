@@ -69,3 +69,13 @@ test('character and page limits apply at the documented cutoffs', async () => {
   assert.match(await extractResume(await pdf(line, 50), 'pdf'), /Python/);
   await assert.rejects(extractResume(await pdf(line, 51), 'pdf'), /50 pages/);
 });
+
+test('a full parser queue rejects the overflow, drains and accepts files again', async () => {
+  const file = await docx('Casey Example\nBuilt Python services.');
+  // Two parsers run and 24 files wait. The other four are told to retry.
+  const results = await Promise.allSettled(Array.from({ length: 30 }, () => extractResume(file, 'docx')));
+  const refused = results.filter((item) => item.status === 'rejected');
+  assert.equal(refused.length, 4);
+  for (const { reason } of refused) assert.match(reason.message, /Retry in a moment/);
+  assert.match(await extractResume(file, 'docx'), /Python/);
+});

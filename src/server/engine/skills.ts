@@ -150,7 +150,7 @@ function negated(before: string, after: string) {
     const object = between.match(/^(.*)\b(?:using|while|whilst|via|through|by|when)\b/i)?.[1];
     if (!object || !/\p{L}/u.test(object.replace(practice, ''))) return true;
   }
-  return /^\s*(?:[:(–—]|-(?=\s)|\bis\b)\s*(?:(?:none|nil|n\/a)\b|no (?:[\w-]+ ){0,2}(?:experience|exposure|knowledge|background)\b|(?:not|never) (?:yet )?(?:used|tried|worked|touched|familiar|started|certified|trained)\b|(?:currently |still |now )?learning\s*(?:$|[).;]))/i.test(
+  return /^\s*(?:[:(–—]|-(?=\s)|\bis\b)\s*(?:(?:none|nil|n\/a|no)\s*(?:$|[).,;])|no (?:[\w-]+ ){0,2}(?:experience|exposure|knowledge|background)\b|(?:not|never) (?:yet )?(?:used|tried|worked|touched|familiar|started|certified|trained)\b|(?:currently |still |now )?learning\s*(?:$|[).;]))/i.test(
     after,
   );
 }

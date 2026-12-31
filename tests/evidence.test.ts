@@ -76,6 +76,10 @@ const mentions: [string, string, boolean][] = [
   ['GraphQL', 'I have not worked with\nGraphQL in a job.', false],
   ['Python', 'We are looking for someone who knows Python.', false],
   ['Python', 'The ideal candidate must know SQL. I use Python daily.', true],
+  ['Python', 'You will need at least 3 years of Python.', false],
+  ['SQL', 'We are looking for improvements in SQL performance.', true],
+  ['React', 'You will have seen my React work in the app store.', true],
+  ['Java', 'Java: no, Python: yes', false],
 ];
 
 test('skill mentions follow context for everyday words, negation, contact fields and adverts', async () => {

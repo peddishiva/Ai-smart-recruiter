@@ -89,10 +89,12 @@ const upload = (job: string, { name, bytes }: Upload) =>
 function sampleMemory() {
   let peak = 0;
   let most = 0;
+  // Windows reuses process ids, so a child only counts if it started after its parent.
   const script =
-    '$root=' + server.pid + ';while($true){$all=Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,WorkingSetSize;' +
-    '$ids=@($root);do{$n=$ids.Count;$ids=@($all|?{$ids -contains $_.ProcessId -or $ids -contains $_.ParentProcessId}|%{$_.ProcessId})}while($ids.Count -gt $n);' +
-    '$sum=($all|?{$ids -contains $_.ProcessId}|measure WorkingSetSize -Sum).Sum;"$sum $($ids.Count)";Start-Sleep -Milliseconds 300}';
+    '$root=' + server.pid + ';while($true){$all=Get-CimInstance Win32_Process -Property ProcessId,ParentProcessId,WorkingSetSize,CreationDate;' +
+    '$tree=@($all|?{$_.ProcessId -eq $root});for($i=0;$i -lt $tree.Count;$i++){$p=$tree[$i];' +
+    '$tree+=@($all|?{$_.ParentProcessId -eq $p.ProcessId -and $_.CreationDate -ge $p.CreationDate})};' +
+    '$sum=($tree|measure WorkingSetSize -Sum).Sum;"$sum $($tree.Count)";Start-Sleep -Milliseconds 300}';
   if (process.platform !== 'win32') return { finish: () => ({ peak: null, processes: null, last: null }) };
   let last = 0;
   const sampler = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {

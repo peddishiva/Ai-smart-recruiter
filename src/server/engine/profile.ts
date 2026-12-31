@@ -152,12 +152,20 @@ export function minimumYears(requirement: string): number {
 }
 
 // Wording that belongs to an employer describes the vacancy, not the applicant.
+const advert = new RegExp(
+  [
+    'we(?:[\'’]re| are) (?:looking for|seeking|hiring) (?:an?|someone|people|candidates|experienced|skilled|talented)',
+    'the (?:ideal|successful) candidate (?:must|should|will|has|is)',
+    '(?:candidates?|applicants?) (?:must|should)',
+    'you (?:must|should|will) (?:have|bring|need) (?:an?|at least|\\d+|strong|solid|proven|experience|knowledge)',
+  ]
+    .map((phrase) => '\\b' + phrase + '\\b')
+    .join('|'),
+  'i',
+);
 export function fromAdvert(line: string, offset: number) {
   const start = line.slice(Math.max(0, offset - 300), offset).split(/[.!?]\s/).at(-1);
-  const sentence = start + line.slice(offset, offset + 300).split(/[.!?](?:\s|$)/)[0];
-  return /\bwe(?:['’]re| are) (?:looking for|seeking|hiring)\b|\bthe (?:ideal|successful) candidate (?:must|should|will|has|is)\b|\b(?:candidates?|applicants?) (?:must|should)\b|\byou (?:must|should|will) (?:have|be|bring|need)\b/i.test(
-    sentence,
-  );
+  return advert.test(start + line.slice(offset, offset + 300).split(/[.!?](?:\s|$)/)[0]);
 }
 
 const numerals = 'one two three four five six seven eight nine ten eleven twelve'.split(' ');
