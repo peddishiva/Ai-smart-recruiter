@@ -185,16 +185,25 @@ function readWordXml(xml, SaxesParser) {
   let text = '';
   let inText = false;
   let hidden = false;
+  let runDepth = 0;
   let deletedDepth = 0;
+  // Word writes w:val="0" to switch an inherited setting off.
+  const enabled = (tag) => {
+    const value = Object.values(tag.attributes).find((item) => item.local === 'val')?.value;
+    return !['0', 'false', 'off'].includes(value);
+  };
   parser.on('doctype', () => {
     throw new DocumentError('Unsupported Word XML declaration.');
   });
   parser.on('opentag', (tag) => {
     if (!isWord(tag)) return;
     if (tag.local === 'del' || tag.local === 'moveFrom') deletedDepth++;
-    if (tag.local === 'vanish' || tag.local === 'webHidden') hidden = true;
+    if (tag.local === 'r') runDepth++;
+    // Outside a run this only hides the paragraph mark, not the paragraph's text.
+    if ((tag.local === 'vanish' || tag.local === 'webHidden') && runDepth && enabled(tag)) hidden = true;
     if (tag.local === 't') inText = true;
     if (tag.local === 'tab') text += ' ';
+    if (tag.local === 'noBreakHyphen' && !hidden && !deletedDepth) text += '-';
     if (tag.local === 'br' || tag.local === 'cr') text += '\n';
   });
   parser.on('text', (value) => {
@@ -203,7 +212,10 @@ function readWordXml(xml, SaxesParser) {
   parser.on('closetag', (tag) => {
     if (!isWord(tag)) return;
     if (tag.local === 'del' || tag.local === 'moveFrom') deletedDepth--;
-    if (tag.local === 'r') hidden = false;
+    if (tag.local === 'r') {
+      runDepth--;
+      hidden = false;
+    }
     if (tag.local === 't') inText = false;
     if (tag.local === 'p' || tag.local === 'tc') text += '\n';
   });

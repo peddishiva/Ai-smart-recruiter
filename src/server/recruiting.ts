@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import type { ApplicationRecord, Job, UploadFileType } from '@/types';
-import { database, transaction } from './database';
+import { database, transaction, scoreVersion } from './database';
 import { Problem } from './http';
 import { analyzeResume, extractResume, ResumeExtractionError } from './engine';
 
@@ -133,26 +133,60 @@ export class Workspace {
             j.certifications,
             j.educationRequirement,
           ]);
-        if (criteria(previous) !== criteria(job)) {
-          for (const row of this.db
-            .prepare('SELECT data,content FROM applications WHERE jobId=?')
-            .iterate(job.id)) {
-            const app = parse<ApplicationRecord>(row.data);
-            const result = analyzeResume(String(row.content), job);
-            app.candidate = {
-              ...app.candidate,
-              matchScore: result.matchScore,
-              matchAnalysis: result.matchAnalysis,
-              skills: result.skills,
-              resumeSummary: result.resumeSummary,
-              experienceSummary: result.experienceSummary,
-            };
-            this.saveChange(app, 'Match recalculated after job edit', at);
-          }
+        if (
+          criteria(previous) !== criteria(job) ||
+          (previous.status !== 'open' && job.status === 'open')
+        ) {
+          this.refresh(job, criteria(previous) !== criteria(job));
         }
       }
       return this.jobs().find((j) => j.id === job.id)!;
     });
+  }
+
+  // Maintenance refreshes preserve user activity and timestamps.
+  refreshOpenJob(id: string) {
+    const job = this.job(id);
+    active(job);
+    if (!this.db.isTransaction) throw new Error('An upgrade transaction is required');
+    return this.refresh(job, false);
+  }
+
+  private refresh(job: Job, criteriaChanged: boolean) {
+    const at = now();
+    let refreshed = 0,
+      changed = 0;
+    // Snapshot only IDs. A job can contain many long extracted documents.
+    const ids = this.db.prepare('SELECT id FROM applications WHERE jobId=?').all(job.id);
+    const read = this.db.prepare(
+      'SELECT data,content,scoreVersion FROM applications WHERE jobId=? AND id=?',
+    );
+    for (const { id } of ids) {
+      const row = read.get(job.id, id)!;
+      if (!criteriaChanged && row.scoreVersion === scoreVersion) continue;
+      const app = parse<ApplicationRecord>(row.data);
+      const old = app.candidate.matchScore;
+      const result = analyzeResume(String(row.content), job);
+      app.candidate = {
+        ...app.candidate,
+        matchScore: result.matchScore,
+        matchAnalysis: result.matchAnalysis,
+        skills: result.skills,
+        resumeSummary: result.resumeSummary,
+        experienceSummary: result.experienceSummary,
+        experienceYears: result.experienceYears,
+      };
+      refreshed++;
+      if (old !== result.matchScore) changed++;
+      if (criteriaChanged) {
+        this.saveChange(app, 'Match recalculated after job edit', at, scoreVersion);
+        continue;
+      }
+      this.db
+        .prepare('UPDATE applications SET data=?, scoreVersion=? WHERE jobId=? AND id=?')
+        .run(JSON.stringify(app), scoreVersion, job.id, app.applicationId);
+    }
+    return { refreshed, changed };
   }
 
   removeJob(id: string) {
@@ -185,8 +219,8 @@ export class Workspace {
   file(jobId: string, id: string) {
     const row = this.db
       .prepare(
-        `SELECT a.original,json_extract(a.data,'$.resumeFileName') AS name
-      FROM applications a JOIN jobs j ON a.jobId=j.id WHERE j.userId=? AND j.id=? AND a.id=?`,
+        `SELECT f.original,json_extract(a.data,'$.resumeFileName') AS name
+      FROM applications a JOIN application_files f ON f.applicationId=a.id JOIN jobs j ON a.jobId=j.id WHERE j.userId=? AND j.id=? AND a.id=?`,
       )
       .get(this.owner, jobId, id);
     if (!row) absent();
@@ -249,8 +283,13 @@ export class Workspace {
         history: [{ at, description }],
       };
       this.db
-        .prepare('INSERT INTO applications VALUES (?,?,?,?,?,?)')
-        .run(id, jobId, digest, JSON.stringify(app), content, bytes);
+        .prepare(
+          'INSERT INTO applications (id,jobId,digest,data,content,scoreVersion) VALUES (?,?,?,?,?,?)',
+        )
+        .run(id, jobId, digest, JSON.stringify(app), content, scoreVersion);
+      this.db
+        .prepare('INSERT INTO application_files(applicationId,original) VALUES (?,?)')
+        .run(id, bytes);
       this.touch(jobId, at);
       return app;
     });
@@ -326,13 +365,20 @@ export class Workspace {
     });
   }
 
-  private saveChange(app: ApplicationRecord, description: string, at: string) {
+  private saveChange(app: ApplicationRecord, description: string, at: string, version?: string) {
     app.updatedAt = at;
     app.history.unshift({ at, description });
     app.candidate.lastActivity = description;
     this.db
-      .prepare('UPDATE applications SET data=? WHERE id=? AND jobId=?')
-      .run(JSON.stringify({ ...app, resumeText: undefined }), app.applicationId, app.jobId);
+      .prepare(
+        'UPDATE applications SET data=?,scoreVersion=coalesce(?,scoreVersion) WHERE id=? AND jobId=?',
+      )
+      .run(
+        JSON.stringify({ ...app, resumeText: undefined }),
+        version ?? null,
+        app.applicationId,
+        app.jobId,
+      );
   }
   private touch(id: string, at: string) {
     this.db
